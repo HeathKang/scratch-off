@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/components/CelebrationModal.tsx","./src/components/ConfettiCanvas.tsx","./src/components/ScratchZone.tsx","./src/components/TicketCard.tsx","./src/config/tickets.ts","./src/engine/audioSynth.ts","./src/engine/foilRenderer.ts","./src/engine/ticketGenerator.ts","./src/hooks/useGameStorage.ts","./src/types/game.ts"],"version":"5.7.3"}

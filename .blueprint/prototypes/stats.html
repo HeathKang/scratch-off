@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>战绩与成就馆 · 刮刮乐模拟器原型</title>
+  <style>
+    :root {
+      --bg: #120d16;
+      --surface: #1e1626;
+      --surface-2: #2a1f36;
+      --gold: #f5b942;
+      --gold-light: #ffe08a;
+      --text: #faf5ff;
+      --muted: #b3a4c4;
+      --border: rgba(255, 224, 138, 0.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2c1638 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 920px; margin: 0 auto; padding: 20px 16px 36px; display: flex; flex-direction: column; gap: 18px; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .header-row h1 { margin: 0; font-size: 18px; color: var(--gold-light); }
+    .refill-btn {
+      background: linear-gradient(135deg, #f5b942, #e07b16);
+      color: #2b1200;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 900; color: var(--gold-light); margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: #34d399; margin-top: 2px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 14px; color: var(--gold-light); }
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .ach {
+      background: var(--surface-2);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .ach.unlocked { border-color: rgba(245, 185, 66, 0.5); background: rgba(245, 185, 66, 0.1); }
+    .ach.locked { opacity: 0.5; filter: grayscale(0.8); }
+    .ach-icon { font-size: 24px; }
+    .ach-name { font-size: 13px; font-weight: 700; }
+    .ach-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 13px;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .win-amt { color: #ffe08a; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="header-row">
+      <h1>🏆 战绩统计与大奖陈列馆</h1>
+      <button id="refill-btn" class="refill-btn">🎁 领取每日破产救济金 (+¥500)</button>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">当前虚拟资产</div>
+        <div id="asset-val" class="kpi-val">¥11,280</div>
+        <div class="kpi-sub">净盈利 +¥10,080</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">累计刮开张数</div>
+        <div class="kpi-val">64 张</div>
+        <div class="kpi-sub">平均耗时 8.2 秒/张</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">历史最高单张中奖</div>
+        <div class="kpi-val">¥10,000</div>
+        <div class="kpi-sub">招财进宝 · 幸运 777</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">综合回报率 (ROI)</div>
+        <div class="kpi-val">840%</div>
+        <div class="kpi-sub">欧皇体质 ✨</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🎖️ 刮卡成就徽章</h2>
+      <div class="badge-grid">
+        <div class="ach unlocked">
+          <div class="ach-icon">🪙</div>
+          <div><div class="ach-name">第一桶金</div><div class="ach-desc">首次刮中任意奖金</div></div>
+        </div>
+        <div class="ach unlocked">
+          <div class="ach-icon">🔥</div>
+          <div><div class="ach-name">万元户</div><div class="ach-desc">单张刮出 ¥10,000 及以上</div></div>
+        </div>
+        <div class="ach unlocked">
+          <div class="ach-icon">🧹</div>
+          <div><div class="ach-name">强迫症刮手</div><div class="ach-desc">单张手动刮开率达到 98%</div></div>
+        </div>
+        <div class="ach locked">
+          <div class="ach-icon">👑</div>
+          <div><div class="ach-name">百万梦想家</div><div class="ach-desc">刮中「皇冠至尊」头奖</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>📜 近期大奖高光时刻</h2>
+      <div class="history-row">
+        <span>🏆 招财进宝 · 幸运 777（面值 ¥20）</span>
+        <span class="win-amt">+¥10,000</span>
+      </div>
+      <div class="history-row">
+        <span>⚡ 黄金矿工 · 10X 暴击（面值 ¥50）</span>
+        <span class="win-amt">+¥500</span>
+      </div>
+      <div class="history-row">
+        <span>✨ 幸运数字 777（面值 ¥10）</span>
+        <span class="win-amt">+¥50</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let asset = 11280;
+    document.getElementById("refill-btn").addEventListener("click", (e) => {
+      asset += 500;
+      document.getElementById("asset-val").textContent = "¥" + asset.toLocaleString();
+      e.target.textContent = "✅ 已领取 ¥500 救济金";
+      e.target.disabled = true;
+      e.target.style.opacity = "0.7";
+    });
+  </script>
+</body>
+</html>

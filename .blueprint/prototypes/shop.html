@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>彩票选票柜台 · 刮刮乐模拟器原型</title>
+  <style>
+    :root {
+      --bg: #120d16;
+      --surface: #1e1626;
+      --surface-2: #2a1f36;
+      --gold: #f5b942;
+      --gold-light: #ffe08a;
+      --text: #faf5ff;
+      --muted: #b3a4c4;
+      --border: rgba(255, 224, 138, 0.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2c1638 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18,13,22,0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar h1 { margin: 0; font-size: 16px; color: var(--gold-light); }
+    .wallet {
+      background: rgba(245, 185, 66, 0.14);
+      border: 1px solid rgba(245, 185, 66, 0.4);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 18px 16px 32px; }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: linear-gradient(135deg, #f5b942, #e07b16);
+      color: #2b1200;
+      border-color: transparent;
+      font-weight: 800;
+    }
+    .booth-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .ticket-sku {
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ticket-sku:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+    }
+    .sku-cover {
+      height: 128px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .sku-badge {
+      align-self: flex-start;
+      background: rgba(0,0,0,0.45);
+      color: #ffe08a;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,224,138,0.35);
+    }
+    .sku-title { font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+    .sku-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .sku-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sku-meta strong { color: var(--gold-light); }
+    .sku-desc { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; flex: 1; }
+    .sku-actions { display: flex; gap: 8px; }
+    .btn-buy {
+      flex: 1;
+      background: linear-gradient(135deg, #f5b942, #e07b16);
+      color: #2b1200;
+      border: none;
+      border-radius: 10px;
+      padding: 9px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-pack {
+      background: var(--surface-2);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2b1220;
+      border: 1px solid #f5b942;
+      color: #ffe08a;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>🏪 幸运彩票亭 · 选票柜台</h1>
+    <div class="wallet">💰 虚拟余额 ¥<span id="bal">1,280</span></div>
+  </header>
+
+  <main class="container">
+    <div class="filter-bar">
+      <button class="pill active" data-cat="all">全部票种 (4)</button>
+      <button class="pill" data-cat="classic">经典数字</button>
+      <button class="pill" data-cat="multiplier">倍数暴击</button>
+      <button class="pill" data-cat="highroller">高额头奖</button>
+    </div>
+
+    <div id="booth-grid" class="booth-grid"></div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TICKETS = [
+      {
+        id: "lucky7",
+        name: "幸运数字 777",
+        cat: "classic",
+        price: 10,
+        topPrize: "¥5,000",
+        rtp: "高频率回血 · 42% 中奖率",
+        desc: "入门级手感练习票，3×3 经典比数字，适合连刮解压。",
+        bg: "linear-gradient(135deg, #2563eb, #1e1b4b)"
+      },
+      {
+        id: "fortune",
+        name: "招财进宝 · 大吉",
+        cat: "classic",
+        price: 20,
+        topPrize: "¥10,000",
+        rtp: "均衡刺激 · 38% 中奖率",
+        desc: "红金国潮票面，双中奖号码匹配，刮出「福」字直接翻倍。",
+        bg: "linear-gradient(135deg, #d92638, #7a0916)"
+      },
+      {
+        id: "miner",
+        name: "黄金矿工 · 10X 暴击",
+        cat: "multiplier",
+        price: 50,
+        topPrize: "¥100,000",
+        rtp: "翻倍爽感 · 32% 中奖率",
+        desc: "自带「倍率刮奖区」，最高 10 倍暴击叠加，适合追求过山车心跳。",
+        bg: "linear-gradient(135deg, #d97706, #78350f)"
+      },
+      {
+        id: "crown",
+        name: "皇冠至尊 · 百万之梦",
+        cat: "highroller",
+        price: 100,
+        topPrize: "¥1,000,000",
+        rtp: "超大票面 · 24格连刮",
+        desc: "黑金烫印尊享长票，双层特效涂层，专为终极大奖演出打造。",
+        bg: "linear-gradient(135deg, #4c1d95, #0f172a)"
+      }
+    ];
+
+    let bal = 1280;
+    const grid = document.getElementById("booth-grid");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function render(cat) {
+      const list = cat === "all" ? TICKETS : TICKETS.filter(t => t.cat === cat);
+      grid.innerHTML = list.map(t => `
+        <article class="ticket-sku">
+          <div class="sku-cover" style="background:${t.bg};">
+            <span class="sku-badge">最高奖金 ${t.topPrize}</span>
+            <div class="sku-title">${t.name}</div>
+          </div>
+          <div class="sku-body">
+            <div class="sku-meta">
+              <span>面值 <strong>¥${t.price}</strong></span>
+              <span>${t.rtp}</span>
+            </div>
+            <p class="sku-desc">${t.desc}</p>
+            <div class="sku-actions">
+              <button class="btn-buy" data-buy="${t.id}" data-qty="1">买 1 张 (¥${t.price})</button>
+              <button class="btn-pack" data-buy="${t.id}" data-qty="10">来一本 ×10</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      grid.querySelectorAll("[data-buy]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const t = TICKETS.find(x => x.id === btn.dataset.buy);
+          const qty = Number(btn.dataset.qty);
+          const cost = t.price * qty;
+          if (bal < cost) {
+            showToast("余额不足！可前往「战绩与成就馆」领取免费救济金");
+            return;
+          }
+          bal -= cost;
+          document.getElementById("bal").textContent = bal.toLocaleString();
+          showToast(`🎫 已购入「${t.name}」×${qty}，准备开刮！`);
+        });
+      });
+    }
+
+    document.querySelectorAll(".pill").forEach(p => {
+      p.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        render(p.dataset.cat);
+      });
+    });
+
+    render("all");
+  </script>
+</body>
+</html>

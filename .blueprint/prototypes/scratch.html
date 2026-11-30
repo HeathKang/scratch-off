@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>刮卡工作台 · 刮刮乐模拟器原型</title>
+  <style>
+    :root {
+      --bg: #120d16;
+      --surface: #1e1626;
+      --surface-2: #2a1f36;
+      --gold: #f5b942;
+      --gold-light: #ffe08a;
+      --red: #d92638;
+      --red-dark: #991322;
+      --text: #faf5ff;
+      --muted: #b3a4c4;
+      --border: rgba(255, 224, 138, 0.22);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2c1638 0%, var(--bg) 68%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Top HUD */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: rgba(18, 13, 22, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      font-size: 15px;
+      color: var(--gold-light);
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #f5b942, #e07b16);
+      color: #2b1200;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wallet-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 185, 66, 0.14);
+      border: 1px solid rgba(245, 185, 66, 0.4);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+    .hud-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .hud-btn:hover { background: #382a47; }
+    .hud-btn.active {
+      background: rgba(245, 185, 66, 0.2);
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    /* Layout */
+    .stage-layout {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 740px) {
+      .stage-layout { grid-template-columns: 1fr; padding: 12px 12px 28px; }
+    }
+
+    /* Ticket Wrapper */
+    .ticket-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+    .ticket-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(155deg, #c9182b 0%, #8f0d1c 55%, #5c0711 100%);
+      border-radius: 18px;
+      padding: 16px;
+      border: 2px solid #f5b942;
+      box-shadow:
+        0 20px 50px rgba(0,0,0,0.6),
+        inset 0 0 0 3px rgba(245, 185, 66, 0.25);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease;
+    }
+    .ticket-card.shake {
+      animation: cardShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes cardShake {
+      10%, 90% { transform: translate3d(-2px, 1px, 0) rotate(-0.6deg); }
+      20%, 80% { transform: translate3d(3px, -2px, 0) rotate(0.8deg); }
+      30%, 50%, 70% { transform: translate3d(-5px, 2px, 0) rotate(-1.1deg); }
+      40%, 60% { transform: translate3d(5px, -1px, 0) rotate(1.1deg); }
+    }
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+    }
+    .ticket-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #fff4c2 0%, #f5b942 55%, #d68511 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 10px rgba(245, 185, 66, 0.25);
+      line-height: 1.15;
+    }
+    .ticket-sub {
+      font-size: 11px;
+      color: #ffd89b;
+      opacity: 0.9;
+      margin-top: 3px;
+    }
+    .ticket-price-tag {
+      background: linear-gradient(135deg, #ffe08a, #d98218);
+      color: #3a1200;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+
+    /* Lucky Number Banner */
+    .lucky-row {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255, 224, 138, 0.35);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .lucky-nums {
+      display: flex;
+      gap: 8px;
+    }
+    .lucky-ball {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff3b0, #e89b1c);
+      color: #4a1200;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+
+    /* Scratch Area */
+    .scratch-zone {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff9eb;
+      border: 2px solid #f5b942;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.18);
+      touch-action: none;
+    }
+    .prize-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #fff9eb,
+        #fff9eb 12px,
+        #fdf2d6 12px,
+        #fdf2d6 24px
+      );
+    }
+    .prize-cell {
+      background: #ffffff;
+      border: 1.5px dashed #e2c58a;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #4a2c11;
+      position: relative;
+      transition: all 0.25s ease;
+    }
+    .prize-cell.is-win {
+      background: linear-gradient(180deg, #fff8d6 0%, #ffe699 100%);
+      border: 2px solid #e07b16;
+      box-shadow: 0 0 12px rgba(245, 185, 66, 0.55);
+    }
+    .prize-cell.is-win.revealed-pulse {
+      animation: winPulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes winPulse {
+      from { transform: scale(1); box-shadow: 0 0 8px rgba(245, 185, 66, 0.5); }
+      to { transform: scale(1.04); box-shadow: 0 0 18px rgba(217, 38, 56, 0.65); }
+    }
+    .cell-num {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .prize-cell.is-win .cell-num { color: #c9182b; }
+    .cell-amt {
+      font-size: 11px;
+      font-weight: 700;
+      color: #8a6d3b;
+      margin-top: 2px;
+    }
+    .prize-cell.is-win .cell-amt {
+      color: #b81d24;
+      font-size: 12px;
+    }
+    .win-tag {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 9px;
+      background: #d92638;
+      color: #fff;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    canvas#foil-canvas,
+    canvas#particle-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas#foil-canvas { z-index: 4; cursor: none; }
+    canvas#particle-canvas { z-index: 6; pointer-events: none; }
+
+    /* Custom Coin Cursor */
+    .coin-cursor {
+      position: fixed;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 50;
+      display: none;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 32% 30%, #fff7cc, #e8a728 60%, #9c6109 100%);
+      border: 2px solid #ffe89e;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #5c3300;
+      transition: transform 0.05s linear;
+    }
+    .coin-cursor.scratching {
+      transform: translate(-50%, -50%) scale(0.92) rotate(-18deg);
+    }
+
+    /* Progress Bar under card */
+    .progress-wrap {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .progress-track {
+      flex: 1;
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f5b942, #ff6b4a);
+      transition: width 0.1s linear;
+    }
+
+    /* Action Row */
+    .action-row {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      gap: 10px;
+    }
+    .btn-primary {
+      flex: 1;
+      background: linear-gradient(135deg, #f5b942, #e07b16);
+      color: #2b1200;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(224, 123, 22, 0.35);
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #392b49; }
+
+    /* Right Control Panel */
+    .side-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-light);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .tool-btn {
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 4px;
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .tool-btn span.icon { font-size: 18px; }
+    .tool-btn.active {
+      background: rgba(245, 185, 66, 0.16);
+      border-color: var(--gold);
+      color: var(--gold-light);
+      font-weight: 700;
+    }
+    .mode-switch {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .demo-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 185, 66, 0.45);
+      background: rgba(217, 38, 56, 0.22);
+      color: #ffd89b;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-btn:hover { background: rgba(217, 38, 56, 0.36); }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+    }
+    .log-item.win { color: #ffe08a; background: rgba(245, 185, 66, 0.12); }
+
+    /* Jackpot Overlay */
+    .jackpot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at center, rgba(168, 22, 34, 0.88) 0%, rgba(18, 9, 24, 0.92) 72%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 20px;
+      animation: fadeIn 0.25s ease;
+    }
+    .jackpot-overlay.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .sunburst {
+      position: absolute;
+      width: 560px;
+      height: 560px;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 224, 138, 0.18) 0deg 12deg,
+        transparent 12deg 24deg
+      );
+      border-radius: 50%;
+      animation: spin 16s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .jackpot-card {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(160deg, #2b1220, #160914);
+      border: 2px solid #f5b942;
+      border-radius: 22px;
+      padding: 28px 32px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 0 60px rgba(245, 185, 66, 0.45);
+      animation: popIn 0.35s cubic-bezier(.17,.89,.32,1.28);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.75); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .jackpot-tier {
+      display: inline-block;
+      background: linear-gradient(90deg, #ffe08a, #f5b942);
+      color: #4a1200;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+    .jackpot-amount {
+      font-size: 46px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff9d6 0%, #f5b942 60%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 6px 0 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas#confetti-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="hud">
+    <div class="brand">
+      <span class="brand-badge">SIM</span>
+      <span>刮刮乐手感模拟器</span>
+    </div>
+    <div class="hud-stats">
+      <div class="wallet-pill">💰 余额 ¥<span id="balance-val">200</span></div>
+      <button id="sound-toggle" class="hud-btn active">🔊 刮擦音效: 开</button>
+    </div>
+  </header>
+
+  <main class="stage-layout">
+    <!-- Left: Interactive Scratch Ticket -->
+    <section class="ticket-stage">
+      <div id="ticket-card" class="ticket-card">
+        <div class="ticket-header">
+          <div>
+            <div class="ticket-title">招财进宝 · 幸运 777</div>
+            <div class="ticket-sub">刮出与「中奖号码」相同的数字即获下方奖金</div>
+          </div>
+          <div class="ticket-price-tag">面值 ¥20</div>
+        </div>
+
+        <div class="lucky-row">
+          <span style="color:#ffd89b;font-weight:700;">🎯 本张中奖号码</span>
+          <div id="lucky-nums" class="lucky-nums"></div>
+        </div>
+
+        <div id="scratch-zone" class="scratch-zone">
+          <div id="prize-grid" class="prize-grid"></div>
+          <canvas id="foil-canvas"></canvas>
+          <canvas id="particle-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <span>刮开进度</span>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+        <span id="progress-text" style="min-width:34px;text-align:right;font-weight:700;color:#ffe08a;">0%</span>
+      </div>
+
+      <div class="action-row">
+        <button id="new-card-btn" class="btn-primary">🎫 再来一张 (¥20)</button>
+        <button id="reveal-all-btn" class="btn-secondary">⚡ 一键全刮</button>
+      </div>
+    </section>
+
+    <!-- Right: Tactile Controls & Demo Triggers -->
+    <aside class="side-panel">
+      <div>
+        <div class="panel-title">🪙 刮卡工具（手感与音效不同）</div>
+        <div class="tool-grid">
+          <button class="tool-btn active" data-tool="coin" data-radius="22" data-label="¥1">
+            <span class="icon">🪙</span><span>一元硬币</span>
+          </button>
+          <button class="tool-btn" data-tool="nail" data-radius="13" data-label="👆">
+            <span class="icon">💅</span><span>精细指甲</span>
+          </button>
+          <button class="tool-btn" data-tool="scraper" data-radius="32" data-label="▬">
+            <span class="icon">💳</span><span>宽口刮片</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">🎆 大奖快感体验开关</div>
+        <div class="mode-switch">
+          <button id="force-jackpot-btn" class="demo-btn">
+            <span>🔥 下一张必出「超级大奖」</span>
+            <span>¥10,000 →</span>
+          </button>
+          <div style="font-size:11px;color:var(--muted);line-height:1.5;">
+            提示：按住鼠标或手指在银色涂层上反复摩擦，感受<strong>金属碎屑飞溅</strong>与<strong>速度感应刮擦白噪音</strong>。刮开超过 72% 将自动清屏并结算！
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">📜 本次试玩记录</div>
+        <div id="log-list" class="log-list">
+          <div class="log-item"><span>等待刮开第一张...</span><span>--</span></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Custom Coin Cursor -->
+  <div id="coin-cursor" class="coin-cursor">¥1</div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Jackpot Celebration Modal -->
+  <div id="jackpot-overlay" class="jackpot-overlay">
+    <div class="sunburst"></div>
+    <div class="jackpot-card">
+      <div id="jackpot-tier" class="jackpot-tier">🏆 MEGA JACKPOT · 超级大奖</div>
+      <div style="font-size:14px;color:#ffd89b;">恭喜发财！您刮中了</div>
+      <div id="jackpot-amount" class="jackpot-amount">¥0</div>
+      <button id="claim-btn" class="btn-primary" style="width:100%;">✨ 开心收下奖金</button>
+    </div>
+  </div>
+
+  <script>
+    // === State ===
+    let balance = 200;
+    let soundOn = true;
+    let currentTool = { id: "coin", radius: 22, label: "¥1" };
+    let currentTicket = null;
+    let isDrawing = false;
+    let lastPt = null;
+    let isRevealed = false;
+    let forceJackpotNext = false;
+    let scratchCounter = 0;
+
+    // === Web Audio API Synthesizer (Scratch ASMR + Win Fanfare) ===
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let scratchSource = null;
+    let scratchFilter = null;
+    let scratchGain = null;
+
+    function ensureAudio() {
+      if (!soundOn) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+        const bufferSize = audioCtx.sampleRate * 2;
+        noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.65;
+        }
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function startScratchSound() {
+      const ctx = ensureAudio();
+      if (!ctx || scratchSource) return;
+      scratchSource = ctx.createBufferSource();
+      scratchSource.buffer = noiseBuffer;
+      scratchSource.loop = true;
+
+      scratchFilter = ctx.createBiquadFilter();
+      scratchFilter.type = "bandpass";
+      scratchFilter.frequency.value = currentTool.id === "nail" ? 3200 : currentTool.id === "scraper" ? 1400 : 2200;
+      scratchFilter.Q.value = 1.6;
+
+      scratchGain = ctx.createGain();
+      scratchGain.gain.value = 0.001;
+
+      scratchSource.connect(scratchFilter);
+      scratchFilter.connect(scratchGain);
+      scratchGain.connect(ctx.destination);
+      scratchSource.start();
+    }
+
+    function modulateScratchSound(speed) {
+      if (!scratchGain || !audioCtx) return;
+      const clamped = Math.min(1, speed / 26);
+      const targetVol = 0.03 + clamped * 0.22;
+      const baseFreq = currentTool.id === "nail" ? 3000 : currentTool.id === "scraper" ? 1300 : 2000;
+      scratchGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.02);
+      scratchFilter.frequency.setTargetAtTime(baseFreq + clamped * 1400, audioCtx.currentTime, 0.02);
+    }
+
+    function stopScratchSound() {
+      if (scratchGain && audioCtx) {
+        scratchGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+      }
+      if (scratchSource) {
+        const s = scratchSource;
+        scratchSource = null;
+        setTimeout(() => { try { s.stop(); } catch (_) {} }, 60);
+      }
+    }
+
+    function playWinFanfare(isJackpot) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const notes = isJackpot
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+        : [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isJackpot ? "triangle" : "sine";
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.085;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(isJackpot ? 0.22 : 0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + (isJackpot ? 0.55 : 0.3));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.6);
+      });
+    }
+
+    // === Canvas Setup ===
+    const scratchZone = document.getElementById("scratch-zone");
+    const foilCanvas = document.getElementById("foil-canvas");
+    const foilCtx = foilCanvas.getContext("2d", { willReadFrequently: true });
+    const particleCanvas = document.getElementById("particle-canvas");
+    const pCtx = particleCanvas.getContext("2d");
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const cCtx = confettiCanvas.getContext("2d");
+    const coinCursor = document.getElementById("coin-cursor");
+
+    let foilParticles = [];
+    let confettiPieces = [];
+
+    function resizeCanvases() {
+      const rect = scratchZone.getBoundingClientRect();
+      foilCanvas.width = Math.max(1, Math.floor(rect.width));
+      foilCanvas.height = Math.max(1, Math.floor(rect.height));
+      particleCanvas.width = foilCanvas.width;
+      particleCanvas.height = foilCanvas.height;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      if (!isRevealed) drawFoilCoating();
+    }
+
+    function drawFoilCoating() {
+      const w = foilCanvas.width;
+      const h = foilCanvas.height;
+      foilCtx.globalCompositeOperation = "source-over";
+
+      // Metallic silver-gold gradient
+      const grad = foilCtx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, "#d4d8e0");
+      grad.addColorStop(0.28, "#f3f5f8");
+      grad.addColorStop(0.55, "#b7bec9");
+      grad.addColorStop(0.82, "#e5e8ee");
+      grad.addColorStop(1, "#9aa3b2");
+      foilCtx.fillStyle = grad;
+      foilCtx.fillRect(0, 0, w, h);
+
+      // Subtle holographic diagonal sheen
+      foilCtx.strokeStyle = "rgba(255,255,255,0.28)";
+      foilCtx.lineWidth = 10;
+      for (let x = -h; x < w + h; x += 32) {
+        foilCtx.beginPath();
+        foilCtx.moveTo(x, 0);
+        foilCtx.lineTo(x + h, h);
+        foilCtx.stroke();
+      }
+
+      // Metallic grain texture
+      for (let i = 0; i < 600; i++) {
+        foilCtx.fillStyle = i % 2 ? "rgba(255,255,255,0.22)" : "rgba(60,70,85,0.12)";
+        foilCtx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+
+      // Center embossed hint
+      foilCtx.fillStyle = "rgba(70, 78, 92, 0.72)";
+      foilCtx.font = "bold 18px -apple-system, PingFang SC, sans-serif";
+      foilCtx.textAlign = "center";
+      foilCtx.textBaseline = "middle";
+      foilCtx.fillText("🪙 滑动硬币刮开涂层", w / 2, h / 2 - 10);
+      foilCtx.font = "12px -apple-system, PingFang SC, sans-serif";
+      foilCtx.fillStyle = "rgba(70, 78, 92, 0.55)";
+      foilCtx.fillText("最高奖金 ¥10,000 · 刮开 72% 自动兑奖", w / 2, h / 2 + 16);
+    }
+
+    // === Ticket Generator ===
+    function generateTicket(isJackpot) {
+      const lucky = [];
+      while (lucky.length < 2) {
+        const n = Math.floor(Math.random() * 29) + 1;
+        if (!lucky.includes(n)) lucky.push(n);
+      }
+
+      const cells = [];
+      const roll = Math.random();
+      let winCount = 0;
+      let tier = "none";
+      if (isJackpot) {
+        winCount = 3;
+        tier = "jackpot";
+      } else if (roll < 0.18) {
+        winCount = 2;
+        tier = "big";
+      } else if (roll < 0.58) {
+        winCount = 1;
+        tier = "small";
+      }
+
+      const winIndices = new Set();
+      while (winIndices.size < winCount) {
+        winIndices.add(Math.floor(Math.random() * 9));
+      }
+
+      let totalWin = 0;
+      for (let i = 0; i < 9; i++) {
+        const isWin = winIndices.has(i);
+        let num;
+        if (isWin) {
+          num = lucky[i % lucky.length];
+        } else {
+          do { num = Math.floor(Math.random() * 29) + 1; } while (lucky.includes(num));
+        }
+
+        let amt;
+        if (isWin && tier === "jackpot") {
+          amt = i === [...winIndices][0] ? 5000 : 2500;
+        } else if (isWin && tier === "big") {
+          amt = [100, 200, 500][Math.floor(Math.random() * 3)];
+        } else if (isWin) {
+          amt = [20, 30, 50][Math.floor(Math.random() * 3)];
+        } else {
+          amt = [20, 50, 100, 500, 1000, 10000][Math.floor(Math.random() * 6)];
+        }
+        if (isWin) totalWin += amt;
+        cells.push({ num, amt, isWin });
+      }
+
+      return { lucky, cells, totalWin, tier };
+    }
+
+    function renderTicket(ticket) {
+      currentTicket = ticket;
+      isRevealed = false;
+      document.getElementById("progress-fill").style.width = "0%";
+      document.getElementById("progress-text").textContent = "0%";
+
+      const luckyWrap = document.getElementById("lucky-nums");
+      luckyWrap.innerHTML = ticket.lucky.map(n => `<div class="lucky-ball">${String(n).padStart(2, "0")}</div>`).join("");
+
+      const grid = document.getElementById("prize-grid");
+      grid.innerHTML = ticket.cells.map(c => `
+        <div class="prize-cell ${c.isWin ? "is-win" : ""}">
+          ${c.isWin ? '<span class="win-tag">中</span>' : ""}
+          <div class="cell-num">${String(c.num).padStart(2, "0")}</div>
+          <div class="cell-amt">¥${c.amt.toLocaleString()}</div>
+        </div>
+      `).join("");
+
+      resizeCanvases();
+    }
+
+    // === Scratching & Foil Shaving Particles ===
+    function spawnShavings(x, y, vx, vy) {
+      const count = currentTool.id === "scraper" ? 5 : 3;
+      for (let i = 0; i < count; i++) {
+        foilParticles.push({
+          x: x + (Math.random() - 0.5) * currentTool.radius,
+          y: y + (Math.random() - 0.5) * currentTool.radius,
+          vx: vx * 0.25 + (Math.random() - 0.5) * 4.5,
+          vy: vy * 0.25 - Math.random() * 3.5,
+          size: 2 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.35,
+          life: 1,
+          color: Math.random() > 0.3 ? "#cfd5df" : "#f6e3a4"
+        });
+      }
+    }
+
+    function scratchAt(x, y) {
+      foilCtx.globalCompositeOperation = "destination-out";
+      const r = currentTool.radius;
+      if (lastPt) {
+        const dx = x - lastPt.x;
+        const dy = y - lastPt.y;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(1, Math.ceil(dist / 4));
+        for (let i = 0; i <= steps; i++) {
+          const px = lastPt.x + (dx * i) / steps;
+          const py = lastPt.y + (dy * i) / steps;
+          foilCtx.beginPath();
+          foilCtx.arc(px, py, r * (0.9 + Math.random() * 0.2), 0, Math.PI * 2);
+          foilCtx.fill();
+        }
+        modulateScratchSound(dist);
+        if (dist > 2) spawnShavings(x, y, dx, dy);
+      } else {
+        foilCtx.beginPath();
+        foilCtx.arc(x, y, r, 0, Math.PI * 2);
+        foilCtx.fill();
+      }
+      lastPt = { x, y };
+
+      scratchCounter++;
+      if (scratchCounter % 6 === 0) checkProgress();
+    }
+
+    function checkProgress() {
+      if (isRevealed) return;
+      const img = foilCtx.getImageData(0, 0, foilCanvas.width, foilCanvas.height).data;
+      let cleared = 0;
+      const step = 16; // sample stride for 60fps performance
+      let total = 0;
+      for (let i = 3; i < img.length; i += 4 * step) {
+        total++;
+        if (img[i] < 40) cleared++;
+      }
+      const pct = Math.min(100, Math.round((cleared / total) * 100));
+      document.getElementById("progress-fill").style.width = pct + "%";
+      document.getElementById("progress-text").textContent = pct + "%";
+
+      if (pct >= 72) revealTicket();
+    }
+
+    function revealTicket() {
+      if (isRevealed) return;
+      isRevealed = true;
+      stopScratchSound();
+      foilCtx.clearRect(0, 0, foilCanvas.width, foilCanvas.height);
+      document.getElementById("progress-fill").style.width = "100%";
+      document.getElementById("progress-text").textContent = "100%";
+
+      document.querySelectorAll(".prize-cell.is-win").forEach(el => el.classList.add("revealed-pulse"));
+
+      const win = currentTicket.totalWin;
+      balance += win;
+      document.getElementById("balance-val").textContent = balance.toLocaleString();
+
+      // Add to log
+      const logList = document.getElementById("log-list");
+      if (logList.children.length === 1 && logList.textContent.includes("等待")) logList.innerHTML = "";
+      const row = document.createElement("div");
+      row.className = "log-item" + (win > 0 ? " win" : "");
+      row.innerHTML = `<span>${win >= 1000 ? "🏆 超级大奖" : win > 0 ? "🎉 中奖" : "💨 未中奖"}</span><span>${win > 0 ? "+¥" + win.toLocaleString() : "¥0"}</span>`;
+      logList.prepend(row);
+
+      if (win > 0) {
+        const isBig = win >= 500;
+        playWinFanfare(isBig);
+        if (navigator.vibrate) navigator.vibrate(isBig ? [60, 40, 120] : 40);
+        const card = document.getElementById("ticket-card");
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+        launchConfetti(isBig ? 140 : 45);
+        showJackpotModal(win, currentTicket.tier);
+      }
+    }
+
+    function showJackpotModal(amount, tier) {
+      const overlay = document.getElementById("jackpot-overlay");
+      const tierEl = document.getElementById("jackpot-tier");
+      const amtEl = document.getElementById("jackpot-amount");
+      tierEl.textContent = tier === "jackpot"
+        ? "🏆 MEGA JACKPOT · 超级大奖"
+        : tier === "big"
+        ? "🔥 BIG WIN · 喜提大奖"
+        : "✨ 幸运中奖";
+      overlay.classList.add("show");
+
+      // Rolling counter animation
+      const start = performance.now();
+      const duration = amount >= 1000 ? 1100 : 550;
+      function tick(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        amtEl.textContent = "¥" + Math.round(amount * eased).toLocaleString();
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function launchConfetti(count) {
+      const colors = ["#f5b942", "#ffe08a", "#ff4d6d", "#ffffff", "#ff9f1c"];
+      for (let i = 0; i < count; i++) {
+        confettiPieces.push({
+          x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 180,
+          y: window.innerHeight * 0.42,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 13 - 4,
+          w: 7 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1
+        });
+      }
+    }
+
+    // === Animation Loop ===
+    function animate() {
+      // Foil shavings
+      pCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+      for (let i = foilParticles.length - 1; i >= 0; i--) {
+        const p = foilParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.rot += p.vrot;
+        p.life -= 0.032;
+        if (p.life <= 0) { foilParticles.splice(i, 1); continue; }
+        pCtx.save();
+        pCtx.globalAlpha = p.life;
+        pCtx.translate(p.x, p.y);
+        pCtx.rotate(p.rot);
+        pCtx.fillStyle = p.color;
+        pCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        pCtx.restore();
+      }
+
+      // Confetti
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = confettiPieces.length - 1; i >= 0; i--) {
+        const c = confettiPieces[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += 0.32;
+        c.vx *= 0.99;
+        c.rot += c.vrot;
+        c.life -= 0.009;
+        if (c.life <= 0 || c.y > confettiCanvas.height + 20) { confettiPieces.splice(i, 1); continue; }
+        cCtx.save();
+        cCtx.globalAlpha = Math.min(1, c.life * 1.5);
+        cCtx.translate(c.x, c.y);
+        cCtx.rotate(c.rot);
+        cCtx.fillStyle = c.color;
+        cCtx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        cCtx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    // === Pointer Events ===
+    function getPos(e) {
+      const rect = foilCanvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    foilCanvas.addEventListener("pointerenter", () => { coinCursor.style.display = "flex"; });
+    foilCanvas.addEventListener("pointerleave", () => {
+      coinCursor.style.display = "none";
+      isDrawing = false;
+      lastPt = null;
+      stopScratchSound();
+    });
+    foilCanvas.addEventListener("pointerdown", (e) => {
+      if (isRevealed) return;
+      e.preventDefault();
+      foilCanvas.setPointerCapture(e.pointerId);
+      isDrawing = true;
+      coinCursor.classList.add("scratching");
+      startScratchSound();
+      const pos = getPos(e);
+      lastPt = null;
+      scratchAt(pos.x, pos.y);
+    });
+    foilCanvas.addEventListener("pointermove", (e) => {
+      coinCursor.style.left = e.clientX + "px";
+      coinCursor.style.top = e.clientY + "px";
+      if (!isDrawing || isRevealed) return;
+      const pos = getPos(e);
+      scratchAt(pos.x, pos.y);
+    });
+    window.addEventListener("pointerup", () => {
+      if (!isDrawing) return;
+      isDrawing = false;
+      lastPt = null;
+      coinCursor.classList.remove("scratching");
+      stopScratchSound();
+    });
+
+    // === Controls ===
+    document.querySelectorAll(".tool-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTool = { id: btn.dataset.tool, radius: Number(btn.dataset.radius), label: btn.dataset.label };
+        coinCursor.textContent = currentTool.label;
+      });
+    });
+
+    document.getElementById("sound-toggle").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.classList.toggle("active", soundOn);
+      e.target.textContent = soundOn ? "🔊 刮擦音效: 开" : "🔇 刮擦音效: 关";
+      if (!soundOn) stopScratchSound();
+    });
+
+    function buyNewCard(forcedJackpot = false) {
+      if (balance < 20) balance = 200; // Auto-refill in prototype
+      balance -= 20;
+      document.getElementById("balance-val").textContent = balance.toLocaleString();
+      const useJackpot = forcedJackpot || forceJackpotNext;
+      forceJackpotNext = false;
+      renderTicket(generateTicket(useJackpot));
+    }
+
+    document.getElementById("new-card-btn").addEventListener("click", () => buyNewCard(false));
+    document.getElementById("reveal-all-btn").addEventListener("click", () => revealTicket());
+    document.getElementById("force-jackpot-btn").addEventListener("click", () => buyNewCard(true));
+    document.getElementById("claim-btn").addEventListener("click", () => {
+      document.getElementById("jackpot-overlay").classList.remove("show");
+    });
+
+    window.addEventListener("resize", resizeCanvases);
+    // Init first card
+    renderTicket(generateTicket(false));
+  </script>
+</body>
+</html>

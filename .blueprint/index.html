@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>刮刮乐手感模拟器 · 项目启动蓝图</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #d97706;
+      --accent-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .tab-btn {
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); background: #f1f5f9; }
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: #fde68a;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .viewport-frame-wrap {
+      display: flex;
+      justify-content: center;
+      background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #f8fafc 10px, #f8fafc 20px);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.25rem;
+      min-height: 640px;
+      overflow-x: auto;
+    }
+    .browser-shell {
+      width: 100%;
+      max-width: 100%;
+      background: #120d16;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      transition: width 0.25s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .browser-shell.vp-tablet { width: 768px; }
+    .browser-shell.vp-mobile { width: 390px; }
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.9rem;
+      background: #f1f5f9;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .prototype-iframe {
+      width: 100%;
+      height: 640px;
+      border: 0;
+      background: #120d16;
+    }
+    .stance-btn {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .stance-btn:hover { background: #f8fafc; }
+    .stance-btn.selected-approve { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
+    .stance-btn.selected-adjust { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
+    .stance-btn.selected-question { background: #e0e7ff; border-color: #a5b4fc; color: #3730a3; font-weight: 600; }
+    .mermaid-box {
+      cursor: zoom-in;
+      overflow-x: auto;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+    }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 40;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .feedback-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(440px, 92vw);
+      height: 100vh;
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12);
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .feedback-drawer.open { transform: translateX(0); }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      background: #ffffff;
+      border-radius: 1rem;
+      max-width: 92vw;
+      max-height: 88vh;
+      overflow: auto;
+      padding: 1.5rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0.6rem 1.1rem;
+      border-radius: 0.6rem;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 70;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 text-white font-bold flex items-center justify-center text-base shadow-sm">🪙</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="project-title" class="text-base sm:text-lg font-bold text-slate-900">刮刮乐手感模拟器 (Scratch-Off Sim)</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">v1</span>
+          </div>
+          <p class="text-xs text-slate-500">极致拟真刮擦手感 × 多巴胺爆棚的大奖庆典演出</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 overflow-x-auto" aria-label="Blueprint Sections">
+        <button class="tab-btn active" data-tab="idea">💡 愿景与 MVP</button>
+        <button class="tab-btn" data-tab="design">🎨 UI 交互原型</button>
+        <button class="tab-btn" data-tab="tech">⚙️ 技术栈与权衡</button>
+        <button class="tab-btn" data-tab="arch">🏗️ 系统架构</button>
+        <button class="tab-btn" data-tab="roadmap">🗺️ 实施路线图</button>
+      </nav>
+
+      <button id="open-feedback-btn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition cursor-pointer">
+        <span>📝 评审反馈</span>
+        <span id="feedback-badge" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-500 text-white">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- TAB 1: PROJECT VISION & MVP -->
+    <section id="tab-idea" class="tab-panel active space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">💡 项目愿景与 MVP 边界</h2>
+          <p class="text-sm text-slate-500">聚焦“指尖物理反馈”与“中奖情绪释放”，打造零门槛、高爽感的纯前端刮刮乐模拟器。</p>
+        </div>
+        <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="💡 愿景与 MVP">
+          + 添加批注
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card">
+          <h3 class="text-sm font-semibold text-amber-700 mb-2">痛点与场景</h3>
+          <p class="text-sm text-slate-700">现实中买刮刮乐既花钱又难中大奖，而市面上的普通网页刮刮乐往往只是生硬的圆形橡皮擦，缺乏金属涂层阻力、碎屑飞溅、沙沙音效以及中大奖时的视听冲击力，导致“刮起来像擦黑板，中奖了像弹提示框”。</p>
+        </div>
+        <div class="card">
+          <h3 class="text-sm font-semibold text-amber-700 mb-2">目标用户</h3>
+          <p class="text-sm text-slate-700">喜欢休闲解压、ASMR 触觉/听觉体验的桌面与移动端玩家；想零成本体验“连刮一整本”“一发入魂中百万”爽感的泛娱乐用户。</p>
+        </div>
+        <div class="card">
+          <h3 class="text-sm font-semibold text-amber-700 mb-2">核心价值</h3>
+          <p class="text-sm text-slate-700">用 <strong>60fps Canvas 涂层物理 + 速度感应 Web Audio ASMR 刮擦声 + 金属屑粒子 + 移动端震动</strong> 还原真实刮卡手感；用 <strong>分级中奖演出（金币喷泉、屏幕震动、数字滚动、圣光射线、和弦号角）</strong> 拉满中大奖的多巴胺快感。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="text-base font-semibold text-slate-900 mb-3">MVP 范围矩阵</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200">
+            <div class="font-semibold text-emerald-800 mb-2">✅ P0 · 核心必做 (MVP)</div>
+            <ul class="list-disc pl-5 space-y-1 text-emerald-900">
+              <li>高拟真双层 Canvas 刮卡引擎（金属拉丝涂层、不规则边缘笔刷、实时碎屑粒子物理）</li>
+              <li>多工具切换（一元硬币 / 精细指甲 / 宽口刮片）对应不同笔触宽度、光标姿态与音效频段</li>
+              <li>Web Audio 实时合成刮擦 ASMR 音效（随滑动速度动态调制音量与滤波频率）</li>
+              <li>分级大奖庆典系统（小奖 / 大奖 / Mega Jackpot：镜头震动、全屏礼花金币、滚动金额、胜利和弦）</li>
+              <li>3~4 款不同面值与玩法的经典票种 + 虚拟钱包（本地持久化 + 破产救济金循环）</li>
+            </ul>
+          </div>
+          <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200">
+            <div class="font-semibold text-amber-800 mb-2">⏭️ P1 · 进阶迭代</div>
+            <ul class="list-disc pl-5 space-y-1 text-amber-900">
+              <li>“来一整本（10连/20连）”撕票动画与连续快刮模式</li>
+              <li>临近中奖悬念演出（刮出第一个匹配号后心跳脉冲、局部微光提示）</li>
+              <li>票面自定义工坊（玩家可自制祝福刮刮卡生成链接分享给朋友）</li>
+              <li>成就徽章馆、资产盈亏曲线图与 PWA 离线安装支持</li>
+            </ul>
+          </div>
+          <div class="p-3.5 rounded-lg bg-slate-100 border border-slate-200">
+            <div class="font-semibold text-slate-700 mb-2">🚫 明确不做 (Out of Scope)</div>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700">
+              <li>任何真实货币充值、提现或涉赌支付系统（纯虚拟币娱乐模拟）</li>
+              <li>重型后端服务器与强制账号登录体系（MVP 阶段 100% 本地优先）</li>
+              <li>需要复杂 3D 建模的 WebGL 场景（优先保证轻量首屏加载与丝滑 60fps 触控响应）</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE UI PROTOTYPE -->
+    <section id="tab-design" class="tab-panel space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">🎨 UI 设计与可玩交互原型</h2>
+          <p class="text-sm text-slate-500">下方原型已内置真实 Canvas 刮卡、金属屑粒子与 Web Audio 音效——请直接用鼠标或触屏在银色涂层上开刮，并点击「必出超级大奖」感受庆典演出！</p>
+        </div>
+        <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="🎨 UI 交互原型">
+          + 添加批注
+        </button>
+      </div>
+
+      <!-- Prototype Toolbar -->
+      <div class="card py-3 px-4 flex flex-wrap items-center justify-between gap-3">
+        <div id="proto-screen-pills" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+            <button class="vp-btn px-2.5 py-1 rounded-md bg-white text-slate-900 font-medium shadow-sm cursor-pointer" data-vp="desktop">🖥️ 桌面端</button>
+            <button class="vp-btn px-2.5 py-1 rounded-md text-slate-600 cursor-pointer" data-vp="tablet">📱 平板 (768px)</button>
+            <button class="vp-btn px-2.5 py-1 rounded-md text-slate-600 cursor-pointer" data-vp="mobile">📲 手机 (390px)</button>
+          </div>
+          <button id="reload-proto-btn" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer" title="重新加载原型">↻ 重置原型</button>
+          <a id="open-proto-link" href="#" target="_blank" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 no-underline">↗ 新标签页打开</a>
+        </div>
+      </div>
+
+      <!-- Isolated Prototype Viewport -->
+      <div class="viewport-frame-wrap">
+        <div id="browser-shell" class="browser-shell">
+          <div class="browser-bar">
+            <span class="dot" style="background:#ef4444;"></span>
+            <span class="dot" style="background:#f59e0b;"></span>
+            <span class="dot" style="background:#22c55e;"></span>
+            <span id="proto-url-label" class="ml-2 font-mono text-xs text-slate-500 truncate">prototypes/scratch.html</span>
+          </div>
+          <iframe id="prototype-frame" class="prototype-iframe" title="Interactive UI Prototype"></iframe>
+        </div>
+      </div>
+
+      <!-- Design Tokens -->
+      <div class="card">
+        <h3 class="text-base font-semibold text-slate-900 mb-3">视觉设计规范 (Design Tokens)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <div class="space-y-3">
+            <div class="font-semibold text-slate-700">核心色彩体系（深紫暗台 × 烫金红运）</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200">
+                <span class="w-8 h-8 rounded-md shadow-inner shrink-0" style="background:#120d16;"></span>
+                <div><div class="font-medium text-xs">桌面暗台底色</div><div class="font-mono text-xs text-slate-500">#120D16</div></div>
+              </div>
+              <div class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200">
+                <span class="w-8 h-8 rounded-md shadow-inner shrink-0" style="background:#d92638;"></span>
+                <div><div class="font-medium text-xs">福彩朱红主色</div><div class="font-mono text-xs text-slate-500">#D92638</div></div>
+              </div>
+              <div class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200">
+                <span class="w-8 h-8 rounded-md shadow-inner shrink-0" style="background:#f5b942;"></span>
+                <div><div class="font-medium text-xs">烫金大奖强调色</div><div class="font-mono text-xs text-slate-500">#F5B942</div></div>
+              </div>
+              <div class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200">
+                <span class="w-8 h-8 rounded-md shadow-inner shrink-0" style="background:linear-gradient(135deg,#d4d8e0,#f3f5f8,#9aa3b2);"></span>
+                <div><div class="font-medium text-xs">银箔涂层材质</div><div class="font-mono text-xs text-slate-500">Metallic Foil</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="font-semibold text-slate-700">字体、圆角与动效节奏</div>
+            <ul class="space-y-1.5 text-slate-600 text-xs leading-relaxed">
+              <li><strong>数字排版：</strong> 强制开启 <code class="bg-slate-100 px-1 rounded">font-variant-numeric: tabular-nums</code>，确保奖金滚动与金额对齐绝不抖动。</li>
+              <li><strong>层级圆角：</strong> 彩票外卡 <code class="bg-slate-100 px-1 rounded">18px</code>，刮奖区 <code class="bg-slate-100 px-1 rounded">12px</code>，奖格 <code class="bg-slate-100 px-1 rounded">8px</code>，强化实体纸卡厚度感。</li>
+              <li><strong>手感曲线：</strong> 刮擦粒子重力加速度 0.28px/frame²；大奖弹窗使用弹性贝塞尔曲线 <code class="bg-slate-100 px-1 rounded">cubic-bezier(.17,.89,.32,1.28)</code> 配合 450ms 票面微震。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TECH STACK & TRADE-OFFS -->
+    <section id="tab-tech" class="tab-panel space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">⚙️ 技术栈选型与权衡</h2>
+          <p class="text-sm text-slate-500">点击右侧表态按钮即可将你的技术意见记录到「评审反馈」抽屉中。</p>
+        </div>
+        <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="⚙️ 技术栈与权衡">
+          + 添加批注
+        </button>
+      </div>
+
+      <div class="card overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+              <th class="py-2.5 pr-4">技术层级</th>
+              <th class="py-2.5 pr-4">推荐方案</th>
+              <th class="py-2.5 pr-4">备选方案</th>
+              <th class="py-2.5 pr-4">选型理由与权衡</th>
+              <th class="py-2.5">评审表态</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="py-3 pr-4 font-medium text-slate-900">前端框架</td>
+              <td class="py-3 pr-4 font-semibold text-amber-700">Vite + React 19 + TypeScript</td>
+              <td class="py-3 pr-4 text-slate-600">Next.js / Vue 3 / 纯原生 JS</td>
+              <td class="py-3 pr-4 text-slate-700">纯客户端高交互游戏无需 SSR；Vite 构建极快、打包体积小，React + TS 便于管理票种配置、钱包与弹窗状态。</td>
+              <td class="py-3 whitespace-nowrap space-x-1">
+                <button class="stance-btn" data-tech-item="前端框架: Vite + React + TS" data-stance="approve">👍 赞同</button>
+                <button class="stance-btn" data-tech-item="前端框架: Vite + React + TS" data-stance="adjust">🔄 调整</button>
+                <button class="stance-btn" data-tech-item="前端框架: Vite + React + TS" data-stance="question">❓ 讨论</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-medium text-slate-900">刮卡与粒子渲染</td>
+              <td class="py-3 pr-4 font-semibold text-amber-700">双层 HTML5 Canvas 2D</td>
+              <td class="py-3 pr-4 text-slate-600">PixiJS / Three.js WebGL</td>
+              <td class="py-3 pr-4 text-slate-700">原生 Canvas 2D 的 <code>destination-out</code> 遮罩擦除与像素进度采样最直接，零额外引擎包体，桌面/手机端均可稳定 60fps；若后续要加 3D 翻卡再考虑局部引入 CSS 3D 或 WebGL。</td>
+              <td class="py-3 whitespace-nowrap space-x-1">
+                <button class="stance-btn" data-tech-item="渲染引擎: 双层 Canvas 2D" data-stance="approve">👍 赞同</button>
+                <button class="stance-btn" data-tech-item="渲染引擎: 双层 Canvas 2D" data-stance="adjust">🔄 调整</button>
+                <button class="stance-btn" data-tech-item="渲染引擎: 双层 Canvas 2D" data-stance="question">❓ 讨论</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-medium text-slate-900">音效与震动反馈</td>
+              <td class="py-3 pr-4 font-semibold text-amber-700">Web Audio API 实时合成 + Vibration API</td>
+              <td class="py-3 pr-4 text-slate-600">Howler.js + 预录 MP3 音频</td>
+              <td class="py-3 pr-4 text-slate-700">预录音频很难随手指滑动速度实时改变刮擦频率和粗细感；Web Audio 带通滤波白噪音可实现零延迟、速度耦合的 ASMR 手感，且无需加载大体积音频资源（大奖可叠加精致合成和弦）。</td>
+              <td class="py-3 whitespace-nowrap space-x-1">
+                <button class="stance-btn" data-tech-item="音效引擎: Web Audio 实时合成" data-stance="approve">👍 赞同</button>
+                <button class="stance-btn" data-tech-item="音效引擎: Web Audio 实时合成" data-stance="adjust">🔄 调整</button>
+                <button class="stance-btn" data-tech-item="音效引擎: Web Audio 实时合成" data-stance="question">❓ 讨论</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-medium text-slate-900">样式与动效</td>
+              <td class="py-3 pr-4 font-semibold text-amber-700">Tailwind CSS + Framer Motion</td>
+              <td class="py-3 pr-4 text-slate-600">CSS Modules / GSAP</td>
+              <td class="py-3 pr-4 text-slate-700">Tailwind 快速构建多款风格迥异的票面皮肤；Framer Motion 负责发卡滑入、翻面、大奖弹窗弹簧演出与数字滚动，体验顺滑。</td>
+              <td class="py-3 whitespace-nowrap space-x-1">
+                <button class="stance-btn" data-tech-item="样式与动效: Tailwind + Framer Motion" data-stance="approve">👍 赞同</button>
+                <button class="stance-btn" data-tech-item="样式与动效: Tailwind + Framer Motion" data-stance="adjust">🔄 调整</button>
+                <button class="stance-btn" data-tech-item="样式与动效: Tailwind + Framer Motion" data-stance="question">❓ 讨论</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-medium text-slate-900">状态与持久化</td>
+              <td class="py-3 pr-4 font-semibold text-amber-700">Zustand + localStorage</td>
+              <td class="py-3 pr-4 text-slate-600">Redux Toolkit / IndexedDB</td>
+              <td class="py-3 pr-4 text-slate-700">Zustand 轻量无样板，内置 <code>persist</code> 中间件自动持久化余额、解锁成就与中奖历史；刮卡高频坐标数据完全隔离在 Canvas ref 中，不触发 React 重渲染。</td>
+              <td class="py-3 whitespace-nowrap space-x-1">
+                <button class="stance-btn" data-tech-item="状态管理: Zustand + localStorage" data-stance="approve">👍 赞同</button>
+                <button class="stance-btn" data-tech-item="状态管理: Zustand + localStorage" data-stance="adjust">🔄 调整</button>
+                <button class="stance-btn" data-tech-item="状态管理: Zustand + localStorage" data-stance="question">❓ 讨论</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: SYSTEM ARCHITECTURE -->
+    <section id="tab-arch" class="tab-panel space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">🏗️ 系统设计与前端架构</h2>
+          <p class="text-sm text-slate-500">点击任意 Mermaid 架构图可放大全屏查看。重点解耦“高频 60fps 物理引擎”与“低频 React 业务状态”。</p>
+        </div>
+        <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="🏗️ 系统架构">
+          + 添加批注
+        </button>
+      </div>
+
+      <div class="card space-y-3">
+        <h3 class="text-base font-semibold text-slate-900">客户端模块架构图</h3>
+        <div class="mermaid-box" data-zoomable>
+          <pre class="mermaid">
+flowchart LR
+  UI["React UI 层 (选票柜台 / 刮卡台 / 战绩馆)"] --> Store["Zustand 状态中心 (钱包 / 成就 / 历史)"]
+  Store <--> Storage[("localStorage 本地持久化")]
+  UI --> Gen["票面与概率引擎 (Ticket Generator)"]
+  UI --> Engine["刮卡物理引擎 (Canvas 2D)"]
+  Engine --> Foil["涂层遮罩层 (destination-out + 进度采样)"]
+  Engine --> Particle["金属碎屑粒子层 (60fps RAF)"]
+  Engine --> Audio["Web Audio 合成器 (速度感应白噪音 + 胜利和弦)"]
+  Engine --> Haptic["触觉反馈 (Vibration API)"]
+  Engine -- "达到阈值 / 全刮触发" --> Celebrate["大奖庆典调度器 (礼花 / 震屏 / 滚动金额)"]
+  Celebrate --> Store
+          </pre>
+        </div>
+      </div>
+
+      <div class="card space-y-3">
+        <h3 class="text-base font-semibold text-slate-900">单张刮卡与大奖结算核心时序</h3>
+        <div class="mermaid-box" data-zoomable>
+          <pre class="mermaid">
+sequenceDiagram
+  actor Player as 玩家 (鼠标/触屏)
+  participant Gen as 概率与票面引擎
+  participant Canvas as 双层 Canvas 物理引擎
+  participant Audio as Web Audio 合成器
+  participant FX as 大奖庆典系统
+  participant Store as 虚拟钱包 Store
+
+  Player->>Gen: 购买票种 (如 招财进宝 ¥20)
+  Gen->>Store: 扣减面值余额
+  Gen-->>Canvas: 生成中奖号码、9格奖项与银箔涂层
+  loop 持续按住滑动 (60fps)
+    Player->>Canvas: PointerMove (坐标 x, y 与瞬时速度 v)
+    Canvas->>Canvas: 擦除涂层 + 生成金属碎屑粒子
+    Canvas->>Audio: 根据速度 v 实时调制带通滤波白噪音
+    Canvas->>Canvas: 节流采样刮开面积百分比
+  end
+  Canvas->>FX: 刮开率 >= 72% 自动清屏并结算
+  FX->>Audio: 播放对应等级胜利和弦/号角
+  FX->>FX: 触发镜头震动 + 金币礼花 + 金额滚动
+  FX->>Store: 奖金入账并写入历史与成就判定
+          </pre>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card space-y-2">
+          <h3 class="text-base font-semibold text-slate-900">核心数据模型 (TypeScript 接口)</h3>
+          <div class="text-sm text-slate-700 space-y-2">
+            <pre class="text-xs bg-slate-900 text-amber-100 p-3.5 rounded-lg overflow-x-auto leading-relaxed">interface TicketTheme {
+  id: string;                 // 如 "fortune-red"
+  name: string;               // 票种名称
+  price: number;              // 面值 (10 / 20 / 50 / 100)
+  topPrize: number;           // 最高头奖
+  foilStyle: "silver" | "gold" | "holo";
+  playRule: "match-number" | "multiplier" | "symbol-3";
+  prizeTable: { tier: PrizeTier; weight: number; amount: number }[];
+}
+
+interface GeneratedTicket {
+  uid: string;
+  themeId: string;
+  winningNumbers: number[];
+  cells: { num: number; amount: number; isWin: boolean; multiplier?: number }[];
+  totalWin: number;
+  tier: "none" | "small" | "big" | "jackpot";
+}</pre>
+            <p class="text-xs text-slate-500">所有中奖结果在发卡瞬间通过加权概率表确定，刮开进度仅负责视觉与情绪揭示，确保局部刮出中奖格即可触发微光悬念提示。</p>
+          </div>
+        </div>
+        <div class="card space-y-2">
+          <h3 class="text-base font-semibold text-slate-900">建议项目目录结构</h3>
+          <pre class="text-xs bg-slate-900 text-slate-100 p-4 rounded-lg overflow-x-auto leading-relaxed">scratch-off/
+├── index.html
+├── package.json
+├── src/
+│   ├── main.tsx
+│   ├── App.tsx
+│   ├── config/
+│   │   └── tickets.ts          # 票种定义、皮肤配色与概率权重表
+│   ├── engine/
+│   │   ├── scratchCanvas.ts    # 涂层绘制、不规则笔刷与面积采样
+│   │   ├── particleSystem.ts   # 金属碎屑与礼花金币粒子系统
+│   │   ├── audioSynth.ts       # Web Audio 刮擦白噪音与大奖和弦合成
+│   │   └── ticketGenerator.ts  # 票面随机生成与保底/演示模式
+│   ├── store/
+│   │   └── useGameStore.ts     # Zustand 钱包、工具选择、战绩与成就
+│   └── components/
+│       ├── ScratchStage.tsx    # 核心刮卡工作台与自定义硬币光标
+│       ├── TicketBooth.tsx     # 选票柜台与整本购买
+│       ├── JackpotModal.tsx    # 分级大奖庆典弹窗与数字滚动
+│       └── StatsHall.tsx       # 战绩统计、救济金与成就陈列馆
+└── public/</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ROADMAP -->
+    <section id="tab-roadmap" class="tab-panel space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">🗺️ 实施路线图</h2>
+          <p class="text-sm text-slate-500">蓝图确认后，按以下 4 个阶段快速交付可玩、手感一流的完整 Web App。</p>
+        </div>
+        <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="🗺️ 实施路线图">
+          + 添加批注
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="card border-l-4 border-l-amber-500">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-slate-900">阶段 1：工程初始化与核心刮卡物理引擎</h3>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">Milestone 1</span>
+          </div>
+          <p class="text-sm text-slate-600 mb-2">搭建 Vite + React + TypeScript + Tailwind 工程，完成双层 Canvas 刮卡核心组件。</p>
+          <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">
+            <li>实现银箔/金箔/全息镭射三种涂层纹理生成器与不规则边缘笔刷</li>
+            <li>接入 60fps 金属碎屑物理粒子与高刷新率 Pointer Events（完美兼容触屏防滚动）</li>
+            <li>实现节流像素采样（自动判定 72% 阈值）与“硬币/指甲/刮片”三工具切换</li>
+          </ul>
+        </div>
+
+        <div class="card border-l-4 border-l-red-500">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-slate-900">阶段 2：ASMR 音效引擎与大奖多巴胺演出</h3>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-medium">Milestone 2</span>
+          </div>
+          <p class="text-sm text-slate-600 mb-2">打磨听觉与视觉正反馈，让“刮的过程”和“开奖瞬间”都极具成瘾性。</p>
+          <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">
+            <li>构建 Web Audio 速度耦合刮擦音效（不同工具音色区分）与移动端震动反馈</li>
+            <li>实现局部中奖格刮出时的微光脉冲与“叮”声悬念提示</li>
+            <li>打造 3 档中奖演出：小奖轻快闪烁、大奖金币雨、Mega Jackpot 震屏+圣光射线+和弦号角+滚动计数器</li>
+          </ul>
+        </div>
+
+        <div class="card border-l-4 border-l-blue-500">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-slate-900">阶段 3：多款票种柜台与模拟器经济循环</h3>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">Milestone 3</span>
+          </div>
+          <p class="text-sm text-slate-600 mb-2">丰富票面玩法与收集乐趣，建立完整的“买票 → 刮票 → 兑奖 → 再来一本”闭环。</p>
+          <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">
+            <li>上线 4 款特色票种（经典比数字、倍率暴击区、三连符号、24格百万长票）</li>
+            <li>接入 Zustand + localStorage 持久化钱包、战绩统计、成就徽章与免费破产救济金</li>
+            <li>支持“来一本 (×10)”连续快刮体验与“演示模式（一键体验头奖）”</li>
+          </ul>
+        </div>
+
+        <div class="card border-l-4 border-l-emerald-500">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-slate-900">阶段 4：移动端打磨、性能优化与部署</h3>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">Milestone 4</span>
+          </div>
+          <p class="text-sm text-slate-600 mb-2">针对高分屏 DPR、iOS Safari 音频解锁与低端机帧率进行专项调优。</p>
+          <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">
+            <li>适配 Retina 高清 Canvas 渲染与移动端单手握持布局</li>
+            <li>端到端交互自测与粒子上限保护，输出生产级静态构建产物</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Feedback Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="feedback-drawer" class="feedback-drawer" aria-label="Review Feedback Drawer">
+    <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h2 class="font-bold text-slate-900">📝 蓝图评审反馈</h2>
+        <p class="text-xs text-slate-500">记录本地保存在浏览器中；点击下方复制 Markdown 发回对话即可迭代</p>
+      </div>
+      <button id="close-feedback-btn" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+    </div>
+
+    <div class="p-4 border-b border-slate-200 bg-slate-50 space-y-2.5">
+      <select id="comment-section" class="w-full text-sm px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+        <option value="💡 愿景与 MVP">💡 愿景与 MVP</option>
+        <option value="🎨 UI 交互原型">🎨 UI 交互原型</option>
+        <option value="⚙️ 技术栈与权衡">⚙️ 技术栈与权衡</option>
+        <option value="🏗️ 系统架构">🏗️ 系统架构</option>
+        <option value="🗺️ 实施路线图">🗺️ 实施路线图</option>
+        <option value="📌 总体建议">📌 总体建议</option>
+      </select>
+      <textarea id="comment-input" rows="3" placeholder="输入你对手感、票种玩法、视觉风格或技术栈的修改建议..." class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+      <button id="add-comment-btn" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium cursor-pointer">
+        添加到反馈清单
+      </button>
+    </div>
+
+    <div id="feedback-list" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm"></div>
+
+    <div class="p-4 border-t border-slate-200 bg-white flex items-center gap-2">
+      <button id="copy-markdown-btn" class="flex-1 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer">
+        📋 复制 Markdown 反馈
+      </button>
+      <button id="clear-feedback-btn" class="px-3 py-2.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-sm cursor-pointer">
+        清空
+      </button>
+    </div>
+  </aside>
+
+  <!-- Mermaid Zoom Lightbox -->
+  <div id="lightbox" class="lightbox">
+    <div class="lightbox-inner">
+      <div class="flex justify-end mb-2">
+        <button id="close-lightbox-btn" class="text-xs px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100 cursor-pointer">关闭 (ESC)</button>
+      </div>
+      <div id="lightbox-content"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">已复制到剪贴板</div>
+
+  <script>
+    const BLUEPRINT_CONFIG = {
+      projectName: "刮刮乐手感模拟器 (Scratch-Off Sim)",
+      storageKey: "kickoff_feedback_" + location.pathname + "_scratch-off-sim",
+      prototypes: [
+        { id: "scratch", label: "🪙 核心刮卡台（可试玩）", src: "prototypes/scratch.html" },
+        { id: "shop", label: "🏪 选票柜台", src: "prototypes/shop.html" },
+        { id: "stats", label: "🏆 战绩与成就馆", src: "prototypes/stats.html" }
+      ]
+    };
+
+    // === Tabs ===
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    function activateTab(tabId) {
+      tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      tabPanels.forEach(p => p.classList.toggle("active", p.id === "tab-" + tabId));
+      if (tabId === "arch" && window.mermaid) {
+        try { window.mermaid.run({ querySelector: "#tab-arch .mermaid" }); } catch (_) {}
+      }
+    }
+    tabBtns.forEach(btn => btn.addEventListener("click", () => activateTab(btn.dataset.tab)));
+
+    // === Prototype Switcher & Viewport ===
+    const pillsWrap = document.getElementById("proto-screen-pills");
+    const protoFrame = document.getElementById("prototype-frame");
+    const protoUrlLabel = document.getElementById("proto-url-label");
+    const openProtoLink = document.getElementById("open-proto-link");
+    const browserShell = document.getElementById("browser-shell");
+    let currentProtoSrc = "";
+
+    function selectPrototype(proto) {
+      currentProtoSrc = proto.src;
+      protoFrame.src = proto.src;
+      protoUrlLabel.textContent = proto.src;
+      openProtoLink.href = proto.src;
+      pillsWrap.querySelectorAll("button").forEach(b => {
+        const active = b.dataset.protoId === proto.id;
+        b.className = active
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white cursor-pointer"
+          : "px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
+      });
+    }
+
+    BLUEPRINT_CONFIG.prototypes.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.dataset.protoId = p.id;
+      btn.textContent = p.label;
+      btn.addEventListener("click", () => selectPrototype(p));
+      pillsWrap.appendChild(btn);
+      if (idx === 0) selectPrototype(p);
+    });
+
+    document.getElementById("reload-proto-btn").addEventListener("click", () => {
+      if (currentProtoSrc) protoFrame.src = currentProtoSrc + "?t=" + Date.now();
+    });
+
+    document.querySelectorAll(".vp-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".vp-btn").forEach(b => {
+          b.className = "vp-btn px-2.5 py-1 rounded-md text-slate-600 cursor-pointer";
+        });
+        btn.className = "vp-btn px-2.5 py-1 rounded-md bg-white text-slate-900 font-medium shadow-sm cursor-pointer";
+        browserShell.classList.remove("vp-tablet", "vp-mobile");
+        if (btn.dataset.vp === "tablet") browserShell.classList.add("vp-tablet");
+        if (btn.dataset.vp === "mobile") browserShell.classList.add("vp-mobile");
+      });
+    });
+
+    // === Mermaid & Zoom Lightbox ===
+    if (window.mermaid) {
+      window.mermaid.initialize({ startOnLoad: true, theme: "default", securityLevel: "loose" });
+    }
+    const lightbox = document.getElementById("lightbox");
+    const lightboxContent = document.getElementById("lightbox-content");
+    document.querySelectorAll("[data-zoomable]").forEach(box => {
+      box.addEventListener("click", () => {
+        const svg = box.querySelector("svg");
+        if (!svg) return;
+        lightboxContent.innerHTML = "";
+        const clone = svg.cloneNode(true);
+        clone.style.maxWidth = "none";
+        clone.style.minWidth = "720px";
+        lightboxContent.appendChild(clone);
+        lightbox.classList.add("open");
+      });
+    });
+    function closeLightbox() { lightbox.classList.remove("open"); }
+    document.getElementById("close-lightbox-btn").addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+
+    // === Review Feedback State & Drawer ===
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(BLUEPRINT_CONFIG.storageKey)) || { comments: [], stances: {} };
+      } catch (_) {
+        return { comments: [], stances: {} };
+      }
+    }
+    let state = loadState();
+    function saveState() {
+      try { localStorage.setItem(BLUEPRINT_CONFIG.storageKey, JSON.stringify(state)); } catch (_) {}
+      renderFeedback();
+    }
+
+    const drawer = document.getElementById("feedback-drawer");
+    const backdrop = document.getElementById("drawer-backdrop");
+    const commentSection = document.getElementById("comment-section");
+    const commentInput = document.getElementById("comment-input");
+    const feedbackList = document.getElementById("feedback-list");
+    const feedbackBadge = document.getElementById("feedback-badge");
+
+    function openDrawer(section) {
+      if (section) commentSection.value = section;
+      drawer.classList.add("open");
+      backdrop.classList.add("open");
+      setTimeout(() => commentInput.focus(), 180);
+    }
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+    document.getElementById("open-feedback-btn").addEventListener("click", () => openDrawer());
+    document.getElementById("close-feedback-btn").addEventListener("click", closeDrawer);
+    backdrop.addEventListener("click", closeDrawer);
+    document.querySelectorAll("[data-annotate]").forEach(btn => {
+      btn.addEventListener("click", () => openDrawer(btn.dataset.annotate));
+    });
+
+    const STANCE_LABELS = { approve: "👍 赞同", adjust: "🔄 调整", question: "❓ 讨论" };
+    function syncStanceButtons() {
+      document.querySelectorAll("[data-tech-item]").forEach(btn => {
+        const item = btn.dataset.techItem;
+        const stance = btn.dataset.stance;
+        btn.classList.remove("selected-approve", "selected-adjust", "selected-question");
+        if (state.stances[item] === stance) {
+          btn.classList.add("selected-" + stance);
+        }
+      });
+    }
+    document.querySelectorAll("[data-tech-item]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = btn.dataset.techItem;
+        const stance = btn.dataset.stance;
+        if (state.stances[item] === stance) delete state.stances[item];
+        else state.stances[item] = stance;
+        syncStanceButtons();
+        saveState();
+      });
+    });
+
+    document.getElementById("add-comment-btn").addEventListener("click", () => {
+      const text = commentInput.value.trim();
+      if (!text) return;
+      state.comments.push({ id: Date.now(), section: commentSection.value, text });
+      commentInput.value = "";
+      saveState();
+    });
+
+    document.getElementById("clear-feedback-btn").addEventListener("click", () => {
+      state = { comments: [], stances: {} };
+      syncStanceButtons();
+      saveState();
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function renderFeedback() {
+      const stanceEntries = Object.entries(state.stances);
+      const total = state.comments.length + stanceEntries.length;
+      feedbackBadge.textContent = String(total);
+
+      if (total === 0) {
+        feedbackList.innerHTML = '<div class="text-center text-slate-400 py-10 text-xs">暂无批注或技术栈表态。<br/>在上方输入建议，或在「技术栈」页签中点击表态按钮。</div>';
+        return;
+      }
+
+      let html = "";
+      if (stanceEntries.length > 0) {
+        html += '<div class="space-y-1.5"><div class="text-xs font-semibold text-slate-500">技术栈表态</div>';
+        stanceEntries.forEach(([item, stance]) => {
+          html += `<div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <span><strong>${escapeHtml(item)}</strong>: ${STANCE_LABELS[stance] || stance}</span>
+            <button class="text-slate-400 hover:text-red-600 cursor-pointer" data-del-stance="${escapeHtml(item)}">移除</button>
+          </div>`;
+        });
+        html += "</div>";
+      }
+
+      if (state.comments.length > 0) {
+        html += '<div class="space-y-2 mt-3"><div class="text-xs font-semibold text-slate-500">评审批注</div>';
+        state.comments.forEach(c => {
+          html += `<div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium text-amber-700">${escapeHtml(c.section)}</span>
+              <button class="text-slate-400 hover:text-red-600 cursor-pointer" data-del-comment="${c.id}">删除</button>
+            </div>
+            <div class="text-slate-800 whitespace-pre-wrap">${escapeHtml(c.text)}</div>
+          </div>`;
+        });
+        html += "</div>";
+      }
+
+      feedbackList.innerHTML = html;
+      feedbackList.querySelectorAll("[data-del-comment]").forEach(b => {
+        b.addEventListener("click", () => {
+          const id = Number(b.dataset.delComment);
+          state.comments = state.comments.filter(c => c.id !== id);
+          saveState();
+        });
+      });
+      feedbackList.querySelectorAll("[data-del-stance]").forEach(b => {
+        b.addEventListener("click", () => {
+          delete state.stances[b.dataset.delStance];
+          syncStanceButtons();
+          saveState();
+        });
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function buildMarkdownFeedback() {
+      const lines = [`## ${BLUEPRINT_CONFIG.projectName} · 蓝图评审反馈`, ""];
+      const stanceEntries = Object.entries(state.stances);
+      if (stanceEntries.length > 0) {
+        lines.push("### ⚙️ 技术栈表态");
+        stanceEntries.forEach(([item, stance]) => {
+          lines.push(`- **${item}**: ${STANCE_LABELS[stance] || stance}`);
+        });
+        lines.push("");
+      }
+      if (state.comments.length > 0) {
+        const grouped = {};
+        state.comments.forEach(c => {
+          (grouped[c.section] = grouped[c.section] || []).push(c.text);
+        });
+        Object.entries(grouped).forEach(([sec, texts]) => {
+          lines.push(`### ${sec}`);
+          texts.forEach(t => lines.push(`- ${t.replace(/\n/g, "\n  ")}`));
+          lines.push("");
+        });
+      }
+      return lines.join("\n").trim();
+    }
+
+    document.getElementById("copy-markdown-btn").addEventListener("click", async () => {
+      const md = buildMarkdownFeedback();
+      try {
+        await navigator.clipboard.writeText(md);
+        showToast("已复制 Markdown 反馈，可直接粘贴回对话");
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("已复制 Markdown 反馈");
+      }
+    });
+
+    syncStanceButtons();
+    renderFeedback();
+  </script>
+</body>
+</html>

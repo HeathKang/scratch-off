@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@keyframes cardShake {
+  10%, 90% { transform: translate3d(-2px, 1px, 0) rotate(-0.6deg); }
+  20%, 80% { transform: translate3d(3px, -2px, 0) rotate(0.8deg); }
+  30%, 50%, 70% { transform: translate3d(-5px, 2px, 0) rotate(-1.2deg); }
+  40%, 60% { transform: translate3d(5px, -2px, 0) rotate(1.2deg); }
+}
+
+@keyframes megaShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(-7px, -4px, 0) rotate(-1.4deg); }
+  25% { transform: translate3d(7px, 4px, 0) rotate(1.4deg); }
+  37% { transform: translate3d(-6px, 3px, 0) rotate(-1deg); }
+  50% { transform: translate3d(6px, -3px, 0) rotate(1deg); }
+  62% { transform: translate3d(-4px, 2px, 0) rotate(-0.6deg); }
+  75% { transform: translate3d(4px, -2px, 0) rotate(0.6deg); }
+}
+
+@keyframes winCellPulse {
+  0% { transform: scale(1); box-shadow: 0 0 10px rgba(245, 185, 66, 0.55); }
+  100% { transform: scale(1.045); box-shadow: 0 0 22px rgba(239, 68, 68, 0.72); }
+}
+
+@keyframes sunburstSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes modalPop {
+  0% { transform: scale(0.72) translateY(20px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes cardDeal {
+  0% { transform: translateY(26px) scale(0.95) rotate(-1.5deg); opacity: 0; }
+  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(8px) scale(0.9); opacity: 0; }
+  20% { transform: translateY(0) scale(1.05); opacity: 1; }
+  80% { transform: translateY(-10px) scale(1); opacity: 1; }
+  100% { transform: translateY(-22px) scale(0.96); opacity: 0; }
+}
+
+.animate-card-shake {
+  animation: cardShake 0.48s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+.animate-mega-shake {
+  animation: megaShake 0.65s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+.animate-win-pulse {
+  animation: winCellPulse 0.8s ease-in-out infinite alternate;
+}
+
+.animate-sunburst {
+  animation: sunburstSpin 18s linear infinite;
+}
+
+.animate-modal-pop {
+  animation: modalPop 0.36s cubic-bezier(.17,.89,.32,1.28) both;
+}
+
+.animate-card-deal {
+  animation: cardDeal 0.32s cubic-bezier(.22,1,.36,1) both;
+}
+
+.animate-float-up {
+  animation: floatUp 1.4s ease-out forwards;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
