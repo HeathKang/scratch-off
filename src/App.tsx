@@ -9,10 +9,17 @@ import {
   Gift,
   X,
   Flame,
+  Heart,
 } from 'lucide-react';
-import { SCRATCH_TOOLS, TICKET_THEMES, REFILL_AMOUNT } from './config/tickets';
+import {
+  APP_SKINS,
+  LOVE_COUPON_THEME,
+  REFILL_AMOUNT,
+  SCRATCH_TOOLS,
+  TICKET_THEMES,
+} from './config/tickets';
 import { GeneratedTicket, ToolId } from './types/game';
-import { generateTicket } from './engine/ticketGenerator';
+import { generateLoveCouponTicket, generateTicket } from './engine/ticketGenerator';
 import { audioSynth } from './engine/audioSynth';
 import { useGameStorage } from './hooks/useGameStorage';
 import { TicketCard } from './components/TicketCard';
@@ -26,11 +33,13 @@ export function App() {
     history,
     luckyMode,
     soundEnabled,
+    skinId,
     spend,
     settleTicket,
     refill,
     toggleLuckyMode,
     toggleSound,
+    setSkinId,
   } = useGameStorage();
 
   const [selectedThemeId, setSelectedThemeId] = useState<string>(TICKET_THEMES[0].id);
@@ -42,13 +51,16 @@ export function App() {
   const [progress, setProgress] = useState(0);
   const [shakeMode, setShakeMode] = useState<'none' | 'normal' | 'mega'>('none');
 
-  // Celebration state
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [showStatsDrawer, setShowStatsDrawer] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const currentTheme = TICKET_THEMES.find((t) => t.id === selectedThemeId) || TICKET_THEMES[0];
+  const currentSkin = APP_SKINS.find((s) => s.id === skinId) || APP_SKINS[0];
+  const currentTheme =
+    ticket.playMode === 'love-coupon'
+      ? LOVE_COUPON_THEME
+      : TICKET_THEMES.find((t) => t.id === selectedThemeId) || TICKET_THEMES[0];
   const currentTool = SCRATCH_TOOLS.find((t) => t.id === toolId) || SCRATCH_TOOLS[0];
 
   useEffect(() => {
@@ -59,11 +71,36 @@ export function App() {
     setToastMsg(msg);
     window.setTimeout(() => {
       setToastMsg((curr) => (curr === msg ? null : curr));
-    }, 2400);
+    }, 2600);
   }, []);
+
+  const dealLoveCoupon = useCallback(() => {
+    audioSynth.unlock();
+    audioSynth.playDealCard();
+    const next = generateLoveCouponTicket(LOVE_COUPON_THEME);
+    setTicket(next);
+    setRevealed(false);
+    setProgress(0);
+    setShakeMode('none');
+    setShowModal(false);
+    showToast('💕 隐藏彩蛋掉落！一张「老婆专属好运卡」送达！');
+  }, [showToast]);
 
   const dealNewTicket = useCallback(
     (themeId = selectedThemeId, forceJackpot = false) => {
+      // Every 8th card scratched automatically drops a free surprise Love Coupon!
+      if (
+        !forceJackpot &&
+        themeId === selectedThemeId &&
+        ticket.playMode !== 'love-coupon' &&
+        stats.totalScratched > 0 &&
+        stats.totalScratched % 8 === 0 &&
+        revealed
+      ) {
+        dealLoveCoupon();
+        return;
+      }
+
       const theme = TICKET_THEMES.find((t) => t.id === themeId) || TICKET_THEMES[0];
       if (!forceJackpot && balance < theme.price) {
         refill();
@@ -83,7 +120,18 @@ export function App() {
       setShakeMode('none');
       setShowModal(false);
     },
-    [selectedThemeId, balance, luckyMode, spend, refill, showToast]
+    [
+      selectedThemeId,
+      ticket.playMode,
+      stats.totalScratched,
+      revealed,
+      balance,
+      luckyMode,
+      spend,
+      refill,
+      showToast,
+      dealLoveCoupon,
+    ]
   );
 
   const handleComplete = useCallback(() => {
@@ -97,7 +145,17 @@ export function App() {
       price: currentTheme.price,
       win: ticket.totalWin,
       tier: ticket.tier,
+      couponTitle: ticket.couponTitle,
     });
+
+    if (ticket.playMode === 'love-coupon') {
+      audioSynth.playCelebration('jackpot');
+      setConfettiTrigger((c) => c + 1);
+      setShakeMode('normal');
+      if (navigator.vibrate) navigator.vibrate([50, 40, 120]);
+      window.setTimeout(() => setShowModal(true), 240);
+      return;
+    }
 
     if (ticket.totalWin > 0) {
       audioSynth.playCelebration(ticket.tier);
@@ -121,26 +179,40 @@ export function App() {
   const roi =
     stats.totalSpent > 0 ? Math.round((stats.totalWon / stats.totalSpent) * 100) : 0;
 
+  const isLight = currentSkin.isLight;
+  const panelBorder = isLight ? 'border-pink-200/90' : 'border-amber-200/15';
+  const subtleBtn = isLight
+    ? 'bg-pink-100/70 border-pink-200 text-pink-900 hover:bg-pink-200/70'
+    : 'bg-white/5 border-white/10 text-amber-100/80 hover:bg-white/10';
+
   return (
     <div
-      className="min-h-screen flex flex-col text-[#faf5ff]"
+      className="min-h-screen flex flex-col transition-colors duration-300"
       style={{
-        background: 'radial-gradient(circle at 50% -10%, #361745 0%, #140c1a 62%)',
+        background: currentSkin.pageBg,
+        color: currentSkin.textPrimary,
       }}
     >
       {/* Top Sticky HUD */}
-      <header className="sticky top-0 z-30 bg-[#140c1a]/85 backdrop-blur-md border-b border-amber-200/15">
+      <header
+        className={`sticky top-0 z-30 backdrop-blur-md border-b ${panelBorder}`}
+        style={{ background: currentSkin.headerBg }}
+      >
         <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-300 to-red-600 flex items-center justify-center text-base shadow-md">
               🪙
             </div>
             <div className="leading-tight">
-              <div className="font-black text-sm sm:text-base text-amber-200 tracking-wide">
+              <div
+                className={`font-black text-sm sm:text-base tracking-wide ${
+                  isLight ? 'text-pink-800' : 'text-amber-200'
+                }`}
+              >
                 幸运刮刮乐
               </div>
-              <div className="text-[10px] text-purple-200/60 hidden sm:block">
-                极致手感 × 大奖模拟器
+              <div className="text-[10px] opacity-65 hidden sm:block">
+                v2 拟物纸票 × 三连听牌 × 固定大奖
               </div>
             </div>
           </div>
@@ -149,7 +221,11 @@ export function App() {
             {/* Wallet Pill */}
             <button
               onClick={() => setShowStatsDrawer(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-200 font-black text-xs sm:text-sm tabular-nums cursor-pointer hover:bg-amber-400/20 transition"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-black text-xs sm:text-sm tabular-nums cursor-pointer border transition ${
+                isLight
+                  ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200/70'
+                  : 'bg-amber-400/15 border-amber-400/40 text-amber-200 hover:bg-amber-400/20'
+              }`}
               title="查看战绩与领取救济金"
             >
               <span>💰</span>
@@ -160,17 +236,18 @@ export function App() {
             <button
               onClick={() => {
                 toggleLuckyMode();
-                showToast(!luckyMode ? '✨ 已开启「欧皇附体」：大幅提高中大奖几率！' : '已切回「正常均衡」概率');
+                showToast(
+                  !luckyMode ? '✨ 已开启「欧皇附体」：大幅提高中大奖几率！' : '已切回「正常均衡」概率'
+                );
               }}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                 luckyMode
-                  ? 'bg-gradient-to-r from-amber-400/25 to-pink-500/25 border-amber-400 text-amber-200 shadow-[0_0_15px_rgba(245,185,66,0.3)]'
-                  : 'bg-white/5 border-white/10 text-purple-200/70 hover:bg-white/10'
+                  ? 'bg-gradient-to-r from-amber-400 to-pink-500 border-transparent text-white shadow'
+                  : subtleBtn
               }`}
-              title="切换欧皇爆率模式"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">{luckyMode ? '欧皇开' : '欧皇关'}</span>
+              <span className="hidden sm:inline">{luckyMode ? '欧皇开' : '欧皇关'}</span>
             </button>
 
             {/* Sound Toggle */}
@@ -178,8 +255,10 @@ export function App() {
               onClick={toggleSound}
               className={`p-2 rounded-xl border transition cursor-pointer ${
                 soundEnabled
-                  ? 'bg-amber-400/15 border-amber-400/35 text-amber-200'
-                  : 'bg-white/5 border-white/10 text-purple-200/50'
+                  ? isLight
+                    ? 'bg-pink-500 text-white border-transparent'
+                    : 'bg-amber-400/15 border-amber-400/35 text-amber-200'
+                  : subtleBtn
               }`}
               title={soundEnabled ? '关闭刮擦音效' : '开启刮擦音效'}
             >
@@ -189,7 +268,7 @@ export function App() {
             {/* Stats Button */}
             <button
               onClick={() => setShowStatsDrawer(true)}
-              className="p-2 rounded-xl bg-white/5 border border-white/10 text-purple-200/80 hover:bg-white/10 transition cursor-pointer"
+              className={`p-2 rounded-xl border transition cursor-pointer ${subtleBtn}`}
               title="战绩与救济金"
             >
               <Trophy className="w-4 h-4" />
@@ -199,20 +278,47 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+        {/* Top Controls Row: Global Visual Skin Switcher */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {APP_SKINS.map((s) => {
+              const active = s.id === currentSkin.id;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => setSkinId(s.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    active
+                      ? isLight
+                        ? 'bg-gradient-to-r from-pink-500 to-purple-500 text-white border-transparent shadow-md'
+                        : 'bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 border-transparent shadow-md'
+                      : subtleBtn
+                  }`}
+                >
+                  {s.icon} {s.name}
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-[11px] opacity-75 font-medium">
+            固定档位：¥10 · 20 · 50 · 100 · 200 · 500 · 1000 · 10000
+          </div>
+        </div>
+
         {/* Ticket Theme Selector Strip */}
         <section aria-label="选择票种">
           <div className="flex gap-2.5 overflow-x-auto pb-1.5 snap-x">
             {TICKET_THEMES.map((t) => {
-              const active = t.id === currentTheme.id;
+              const active = t.id === currentTheme.id && ticket.playMode !== 'love-coupon';
               return (
                 <button
                   key={t.id}
                   onClick={() => dealNewTicket(t.id, false)}
-                  className={`snap-start shrink-0 min-w-[148px] sm:flex-1 text-left rounded-2xl p-3 border transition cursor-pointer ${
+                  className={`snap-start shrink-0 min-w-[144px] sm:flex-1 text-left rounded-2xl p-2.5 border transition cursor-pointer ${
                     active
-                      ? 'border-amber-400 shadow-[0_0_20px_rgba(245,185,66,0.28)] scale-[1.01]'
-                      : 'border-white/10 opacity-75 hover:opacity-100'
+                      ? 'border-amber-400 shadow-[0_0_20px_rgba(245,185,66,0.32)] scale-[1.01]'
+                      : 'border-white/15 opacity-80 hover:opacity-100'
                   }`}
                   style={{ background: t.cardGradient }}
                 >
@@ -220,11 +326,11 @@ export function App() {
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/35 text-amber-200">
                       ¥{t.price}
                     </span>
-                    <span className="text-[10px] text-amber-100/80 font-semibold">
-                      头奖 ¥{(t.topPrize / 10000).toFixed(t.topPrize < 10000 ? 1 : 0)}万
+                    <span className="text-[10px] text-amber-100/85 font-semibold">
+                      最高 ¥1万
                     </span>
                   </div>
-                  <div className="font-black text-sm text-white truncate">{t.name}</div>
+                  <div className="font-black text-xs sm:text-sm text-white truncate">{t.name}</div>
                   <div className="text-[10px] text-amber-100/75 truncate mt-0.5">{t.badgeText}</div>
                 </button>
               );
@@ -234,10 +340,11 @@ export function App() {
 
         {/* Core Stage + Side Controls */}
         <section className="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-5 items-start">
-          {/* Left: Ticket & Primary Actions */}
+          {/* Left: Physical Paper Ticket & Actions */}
           <div className="flex flex-col items-center gap-3.5">
             <TicketCard
               theme={currentTheme}
+              skin={currentSkin}
               ticket={ticket}
               tool={currentTool}
               revealed={revealed}
@@ -247,45 +354,62 @@ export function App() {
             />
 
             {/* Progress Bar */}
-            <div className="w-full max-w-[430px] flex items-center gap-2.5 text-xs text-purple-200/75 px-1">
+            <div className="w-full max-w-[430px] flex items-center gap-2.5 text-xs px-1 opacity-85">
               <span>刮开进度</span>
-              <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+              <div
+                className={`flex-1 h-2 rounded-full overflow-hidden ${
+                  isLight ? 'bg-pink-200/80' : 'bg-white/10'
+                }`}
+              >
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-100"
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <span className="w-9 text-right font-bold text-amber-300 tabular-nums">{progress}%</span>
+              <span
+                className={`w-9 text-right font-bold tabular-nums ${
+                  isLight ? 'text-pink-700' : 'text-amber-300'
+                }`}
+              >
+                {progress}%
+              </span>
             </div>
 
             {/* Primary Action Buttons */}
             <div className="w-full max-w-[430px] flex gap-2.5">
               <button
-                onClick={() => dealNewTicket(currentTheme.id, false)}
+                onClick={() => dealNewTicket(selectedThemeId, false)}
                 className="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 text-amber-950 font-black text-sm sm:text-base shadow-lg shadow-orange-500/25 active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <Ticket className="w-5 h-5" />
-                <span>{revealed ? `再来一张 (¥${currentTheme.price})` : `换新票 (¥${currentTheme.price})`}</span>
+                <span>
+                  {revealed
+                    ? `再来一张 (¥${(TICKET_THEMES.find((t) => t.id === selectedThemeId) || TICKET_THEMES[0]).price})`
+                    : `换新票 (¥${(TICKET_THEMES.find((t) => t.id === selectedThemeId) || TICKET_THEMES[0]).price})`}
+                </span>
               </button>
 
               {!revealed && (
                 <button
                   onClick={handleComplete}
-                  className="px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-amber-100 font-bold text-sm active:scale-[0.98] transition cursor-pointer flex items-center gap-1.5 shrink-0"
+                  className={`px-4 py-3.5 rounded-2xl border font-bold text-sm active:scale-[0.98] transition cursor-pointer flex items-center gap-1.5 shrink-0 ${subtleBtn}`}
                 >
-                  <Zap className="w-4 h-4 text-amber-300" />
+                  <Zap className="w-4 h-4 text-amber-500" />
                   <span>一键全刮</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Right: Tactile Tool Selector & Quick Fun Controls */}
+          {/* Right: Tactile Tool Selector & Surprise Triggers */}
           <aside className="w-full max-w-[430px] lg:max-w-none mx-auto flex flex-col gap-3.5">
             {/* Scratching Tools */}
-            <div className="rounded-2xl bg-[#1f152a]/90 border border-amber-200/15 p-4">
-              <div className="text-xs font-bold text-amber-200/90 mb-2.5 flex items-center justify-between">
-                <span>🪙 刮卡工具（手感与音色不同）</span>
+            <div
+              className={`rounded-2xl border p-4 ${panelBorder}`}
+              style={{ background: currentSkin.panelBg }}
+            >
+              <div className="text-xs font-bold mb-2.5 opacity-90">
+                🪙 刮卡工具（手感与音色不同）
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {SCRATCH_TOOLS.map((t) => {
@@ -296,52 +420,76 @@ export function App() {
                       onClick={() => setToolId(t.id)}
                       className={`rounded-xl p-2.5 border text-center transition cursor-pointer flex flex-col items-center gap-1 ${
                         active
-                          ? 'bg-amber-400/20 border-amber-400 text-amber-200'
-                          : 'bg-white/5 border-white/10 text-purple-200/70 hover:bg-white/10'
+                          ? isLight
+                            ? 'bg-pink-500 text-white border-transparent shadow'
+                            : 'bg-amber-400/20 border-amber-400 text-amber-200'
+                          : subtleBtn
                       }`}
                     >
                       <span className="text-xl leading-none">{t.icon}</span>
                       <span className="text-xs font-bold">{t.name}</span>
-                      <span className="text-[10px] opacity-75 leading-tight">{t.shortDesc}</span>
+                      <span className="text-[10px] opacity-80 leading-tight">{t.shortDesc}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Instant Jackpot Experience Button */}
-            <div className="rounded-2xl bg-[#1f152a]/90 border border-amber-200/15 p-4 space-y-2.5">
-              <div className="text-xs font-bold text-amber-200/90">🎆 大奖快感直通车</div>
+            {/* Surprise & Jackpot Triggers */}
+            <div
+              className={`rounded-2xl border p-4 space-y-2.5 ${panelBorder}`}
+              style={{ background: currentSkin.panelBg }}
+            >
+              <div className="text-xs font-bold opacity-90">🎆 彩蛋与大奖直通车</div>
               <button
                 onClick={() => {
-                  dealNewTicket(currentTheme.id, true);
-                  showToast('🔥 已塞入一张「超级大奖票」，快亲手刮开它！');
+                  dealNewTicket(selectedThemeId, true);
+                  showToast('🔥 已塞入一张「必中 ¥10,000 / ¥1,000 大奖票」，快亲手刮开！');
                 }}
-                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-600/80 to-amber-600/80 hover:from-rose-500 hover:to-amber-500 border border-amber-300/40 text-white font-bold text-xs flex items-center justify-between cursor-pointer transition"
+                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-110 text-white font-bold text-xs flex items-center justify-between cursor-pointer transition shadow-sm"
               >
                 <span className="flex items-center gap-1.5">
                   <Flame className="w-4 h-4 text-amber-200" />
                   <span>塞一张「必中超级大奖」体验</span>
                 </span>
-                <span className="text-amber-200">免费试刮 →</span>
+                <span className="text-amber-200">试刮 →</span>
               </button>
-              <p className="text-[11px] text-purple-200/60 leading-relaxed">
-                小提示：打开手机声音，用手指慢慢摩擦涂层，刮出中奖数字瞬间会有「叮！」声和微震动提示哦！
+
+              <button
+                onClick={dealLoveCoupon}
+                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 hover:brightness-110 text-white font-bold text-xs flex items-center justify-between cursor-pointer transition shadow-sm"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Heart className="w-4 h-4 text-pink-100" />
+                  <span>发一张「老婆专属兑换券」</span>
+                </span>
+                <span className="text-pink-100">彩蛋 💕</span>
+              </button>
+
+              <p className="text-[11px] opacity-70 leading-relaxed">
+                每累计刮满 8 张会自动随机掉落 1 张「老婆专属兑换券」哦！试试「幸运井字·三连」的听牌心跳感！
               </p>
             </div>
 
             {/* Compact Recent Wins */}
-            <div className="rounded-2xl bg-[#1f152a]/90 border border-amber-200/15 p-4">
+            <div
+              className={`rounded-2xl border p-4 ${panelBorder}`}
+              style={{ background: currentSkin.panelBg }}
+            >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-amber-200/90">📜 最近刮卡记录</span>
+                <span className="text-xs font-bold opacity-90">📜 最近刮卡记录</span>
                 {stats.biggestWin > 0 && (
-                  <span className="text-[11px] text-amber-300 font-bold tabular-nums">
+                  <span
+                    className={`text-[11px] font-bold tabular-nums ${
+                      isLight ? 'text-pink-700' : 'text-amber-300'
+                    }`}
+                  >
                     最高 ¥{stats.biggestWin.toLocaleString()}
                   </span>
                 )}
               </div>
               {history.length === 0 ? (
-                <div className="text-xs text-purple-200/50 py-3 text-center">
+                <div className="text-xs opacity-55 py-3 text-center">
                   刮开第一张彩票，好运马上开始 ✨
                 </div>
               ) : (
@@ -350,17 +498,24 @@ export function App() {
                     <div
                       key={h.id}
                       className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs ${
-                        h.win > 0
-                          ? 'bg-amber-400/15 text-amber-200'
-                          : 'bg-white/5 text-purple-200/60'
+                        h.couponTitle
+                          ? 'bg-pink-500/20 text-pink-500 font-bold'
+                          : h.win > 0
+                          ? isLight
+                            ? 'bg-amber-100 text-amber-900 font-semibold'
+                            : 'bg-amber-400/15 text-amber-200'
+                          : isLight
+                          ? 'bg-pink-50 text-pink-900/50'
+                          : 'bg-white/5 opacity-65'
                       }`}
                     >
                       <span className="truncate pr-2">
-                        {h.tier === 'jackpot' ? '🏆 ' : h.win > 0 ? '✨ ' : '💨 '}
-                        {h.themeName}
+                        {h.couponTitle
+                          ? `💕 ${h.couponTitle}`
+                          : `${h.tier === 'jackpot' ? '🏆 ' : h.win > 0 ? '✨ ' : '💨 '}${h.themeName}`}
                       </span>
                       <span className="font-bold tabular-nums shrink-0">
-                        {h.win > 0 ? `+¥${h.win.toLocaleString()}` : `¥0`}
+                        {h.couponTitle ? '兑换券' : h.win > 0 ? `+¥${h.win.toLocaleString()}` : '¥0'}
                       </span>
                     </div>
                   ))}
@@ -374,7 +529,7 @@ export function App() {
       {/* Fullscreen Confetti & Gold Coin Rain */}
       <ConfettiCanvas triggerId={confettiTrigger} tier={ticket.tier} />
 
-      {/* Big Win / Jackpot Celebration Modal */}
+      {/* Big Win / Jackpot / Love Coupon Celebration Modal */}
       <CelebrationModal
         open={showModal}
         amount={ticket.totalWin}
@@ -382,8 +537,10 @@ export function App() {
         multiplier={ticket.multiplier}
         tier={ticket.tier}
         themeName={currentTheme.name}
+        couponTitle={ticket.couponTitle}
+        couponDesc={ticket.couponDesc}
         onClose={() => setShowModal(false)}
-        onNextCard={() => dealNewTicket(currentTheme.id, false)}
+        onNextCard={() => dealNewTicket(selectedThemeId, false)}
       />
 
       {/* Stats & Free Refill Modal */}
@@ -393,7 +550,7 @@ export function App() {
           onClick={() => setShowStatsDrawer(false)}
         >
           <div
-            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#1e1429] border border-amber-300/30 p-5 space-y-4 shadow-2xl"
+            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#1e1429] text-white border border-amber-300/30 p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

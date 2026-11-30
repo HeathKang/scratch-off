@@ -9,6 +9,8 @@ interface CelebrationModalProps {
   multiplier: number;
   tier: WinTier;
   themeName: string;
+  couponTitle?: string;
+  couponDesc?: string;
   onClose: () => void;
   onNextCard: () => void;
 }
@@ -20,6 +22,8 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
   multiplier,
   tier,
   themeName,
+  couponTitle,
+  couponDesc,
   onClose,
   onNextCard,
 }) => {
@@ -78,26 +82,43 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
       >
         <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-200 via-amber-400 to-amber-300 text-amber-950 font-black text-xs tracking-wider mb-3 shadow">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>{isJackpot ? 'MEGA JACKPOT · 超级大奖' : 'BIG WIN · 喜提大奖'}</span>
+          <span>
+            {couponTitle
+              ? '💕 隐藏彩蛋 · 甜蜜兑换券'
+              : isJackpot
+              ? 'MEGA JACKPOT · 超级大奖'
+              : 'BIG WIN · 喜提大奖'}
+          </span>
         </div>
 
         <p className="text-sm text-amber-200/90 font-medium">{themeName}</p>
         <p className="text-xs text-amber-100/70 mt-1">
-          {isJackpot ? '欧皇降临！手气爆棚啦！！' : '太棒啦！运气挡都挡不住！'}
+          {couponTitle
+            ? '比一万元更珍贵的专属好运掉落啦！'
+            : isJackpot
+            ? '欧皇降临！手气爆棚啦！！'
+            : '太棒啦！运气挡都挡不住！'}
         </p>
 
-        <div
-          className="my-4 font-black tabular-nums tracking-tight leading-none"
-          style={{
-            fontSize: amount >= 100000 ? '2.85rem' : '3.35rem',
-            background: 'linear-gradient(180deg, #fffbeb 0%, #fcd34d 55%, #d97706 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            filter: 'drop-shadow(0 4px 16px rgba(245, 185, 66, 0.45))',
-          }}
-        >
-          ¥{displayAmt.toLocaleString()}
-        </div>
+        {couponTitle ? (
+          <div className="my-5 p-4 rounded-2xl bg-pink-500/20 border border-pink-300/40">
+            <div className="text-2xl font-black text-pink-200">{couponTitle}</div>
+            {couponDesc && <p className="text-xs text-pink-100/85 mt-2 leading-relaxed">{couponDesc}</p>}
+          </div>
+        ) : (
+          <div
+            className="my-4 font-black tabular-nums tracking-tight leading-none"
+            style={{
+              fontSize: amount >= 100000 ? '2.85rem' : '3.35rem',
+              background: 'linear-gradient(180deg, #fffbeb 0%, #fcd34d 55%, #d97706 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              filter: 'drop-shadow(0 4px 16px rgba(245, 185, 66, 0.45))',
+            }}
+          >
+            ¥{displayAmt.toLocaleString()}
+          </div>
+        )}
 
         {multiplier > 1 && (
           <div className="mb-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold">

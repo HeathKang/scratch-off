@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { GameStats, HistoryEntry, WinTier } from '../types/game';
+import { GameStats, HistoryEntry, SkinId, WinTier } from '../types/game';
 import { INITIAL_BALANCE, REFILL_AMOUNT } from '../config/tickets';
 
-const STORAGE_KEY = 'scratch_off_sim_v1';
+const STORAGE_KEY = 'scratch_off_sim_v2';
 
 interface PersistedState {
   balance: number;
@@ -10,6 +10,7 @@ interface PersistedState {
   history: HistoryEntry[];
   luckyMode: boolean;
   soundEnabled: boolean;
+  skinId: SkinId;
 }
 
 const DEFAULT_STATE: PersistedState = {
@@ -26,11 +27,12 @@ const DEFAULT_STATE: PersistedState = {
   history: [],
   luckyMode: false,
   soundEnabled: true,
+  skinId: 'booth',
 };
 
 function loadState(): PersistedState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('scratch_off_sim_v1');
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     return {
@@ -39,6 +41,7 @@ function loadState(): PersistedState {
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 25) : [],
       luckyMode: Boolean(parsed.luckyMode),
       soundEnabled: parsed.soundEnabled !== false,
+      skinId: parsed.skinId === 'pastel' || parsed.skinId === 'luxe' ? parsed.skinId : 'booth',
     };
   } catch {
     return DEFAULT_STATE;
@@ -68,9 +71,15 @@ export function useGameStorage() {
   }, []);
 
   const settleTicket = useCallback(
-    (entry: { themeName: string; price: number; win: number; tier: WinTier }) => {
+    (entry: {
+      themeName: string;
+      price: number;
+      win: number;
+      tier: WinTier;
+      couponTitle?: string;
+    }) => {
       setState((prev) => {
-        const isWin = entry.win > 0;
+        const isWin = entry.win > 0 || Boolean(entry.couponTitle);
         const nextStreak = isWin ? prev.stats.winStreak + 1 : 0;
         const nextHistory: HistoryEntry[] = [
           {
@@ -79,6 +88,7 @@ export function useGameStorage() {
             price: entry.price,
             win: entry.win,
             tier: entry.tier,
+            couponTitle: entry.couponTitle,
             timestamp: Date.now(),
           },
           ...prev.history,
@@ -118,6 +128,10 @@ export function useGameStorage() {
     setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   }, []);
 
+  const setSkinId = useCallback((skinId: SkinId) => {
+    setState((prev) => ({ ...prev, skinId }));
+  }, []);
+
   return {
     ...state,
     spend,
@@ -125,5 +139,6 @@ export function useGameStorage() {
     refill,
     toggleLuckyMode,
     toggleSound,
+    setSkinId,
   };
 }

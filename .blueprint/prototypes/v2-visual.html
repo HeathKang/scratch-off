@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v2 方向 A：画面、材质与拟物交互风格对比</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      min-height: 100vh;
+      transition: background 0.4s ease, color 0.4s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    body.theme-booth {
+      background: radial-gradient(circle at 50% 0%, #4a2e1b 0%, #24140b 75%);
+      color: #fff7ed;
+    }
+    body.theme-pastel {
+      background: radial-gradient(circle at 50% 0%, #fff1f5 0%, #fce7f3 55%, #f3e8ff 100%);
+      color: #4c1d4b;
+    }
+    body.theme-luxe {
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #09090b 75%);
+      color: #fafafa;
+    }
+
+    .top-switch {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 12px;
+      flex-wrap: wrap;
+      background: rgba(0,0,0,0.12);
+      backdrop-filter: blur(8px);
+    }
+    .style-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.12);
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    body.theme-pastel .style-pill {
+      border-color: rgba(190, 24, 93, 0.25);
+      background: rgba(255,255,255,0.7);
+    }
+    .style-pill.active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    }
+    body.theme-pastel .style-pill.active {
+      background: linear-gradient(135deg, #ec4899, #a855f7);
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 28px;
+      gap: 16px;
+      perspective: 900px;
+    }
+
+    /* 3D Tiltable Physical Paper Ticket */
+    .paper-ticket {
+      width: 100%;
+      max-width: 390px;
+      border-radius: 14px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease-out, box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+
+    /* Perforated serrated edges illusion */
+    .perforation {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 2px dashed rgba(255,255,255,0.35);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      position: relative;
+    }
+    .perforation::before,
+    .perforation::after {
+      content: "";
+      position: absolute;
+      bottom: -9px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #24140b;
+    }
+    body.theme-pastel .perforation::before,
+    body.theme-pastel .perforation::after { background: #fce7f3; }
+    body.theme-luxe .perforation::before,
+    body.theme-luxe .perforation::after { background: #09090b; }
+    .perforation::before { left: -8px; }
+    .perforation::after { right: -8px; }
+
+    /* Dynamic specular glare overlay */
+    .glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.28) 0%, transparent 60%);
+      mix-blend-mode: overlay;
+      opacity: 0.7;
+    }
+
+    /* Theme specific card looks */
+    body.theme-booth .paper-ticket {
+      background: linear-gradient(155deg, #d91f2f 0%, #9b0f1d 65%, #6e0812 100%);
+      border: 2px solid #f5c358;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.6), inset 0 0 25px rgba(255,215,120,0.18);
+      color: #fff5d6;
+    }
+    body.theme-pastel .paper-ticket {
+      background: linear-gradient(150deg, #ffffff 0%, #fff0f6 52%, #f5ebff 100%);
+      border: 2px solid #f9a8d4;
+      box-shadow: 0 20px 45px rgba(219, 39, 119, 0.18), 0 0 0 4px rgba(255,255,255,0.65);
+      color: #6b2156;
+    }
+    body.theme-pastel .perforation { border-bottom-color: rgba(236, 72, 153, 0.28); }
+    body.theme-luxe .paper-ticket {
+      background: linear-gradient(155deg, #18181b 0%, #27272a 50%, #09090b 100%);
+      border: 2px solid #eab308;
+      box-shadow: 0 24px 60px rgba(234, 179, 8, 0.22);
+      color: #fef08a;
+    }
+
+    .ticket-body { padding: 16px; position: relative; z-index: 2; }
+    .ticket-headline {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin: 0 0 4px;
+    }
+    .ticket-sub { font-size: 12px; opacity: 0.82; margin: 0 0 14px; }
+
+    .mock-foil {
+      height: 160px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.35);
+    }
+    body.theme-booth .mock-foil {
+      background: linear-gradient(135deg, #d6ad53, #fae49f 30%, #bd8928 55%, #f4d680 80%, #a57019);
+      color: #5c3406;
+    }
+    body.theme-pastel .mock-foil {
+      background: linear-gradient(135deg, #fbcfe8, #e9d5ff 32%, #bae6fd 58%, #fef08a 82%, #f9a8d4);
+      color: #701a75;
+    }
+    body.theme-luxe .mock-foil {
+      background: linear-gradient(135deg, #52525b, #e4e4e7 30%, #71717a 55%, #f4f4f5 80%, #3f3f46);
+      color: #18181b;
+    }
+
+    .stub-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 11px;
+      opacity: 0.78;
+      font-family: monospace;
+    }
+
+    .feature-notes {
+      max-width: 440px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.14);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    body.theme-pastel .feature-notes {
+      background: rgba(255,255,255,0.75);
+      border-color: rgba(236, 72, 153, 0.25);
+    }
+  </style>
+</head>
+<body class="theme-booth">
+  <div class="top-switch">
+    <button class="style-pill active" data-style="booth">🏮 风格 A：烟火福彩亭（红金纸票）</button>
+    <button class="style-pill" data-style="pastel">🎀 风格 B：奶油甜心镭射（少女心治愈）</button>
+    <button class="style-pill" data-style="luxe">🖤 风格 C：黑金奢华霓虹（高定质感）</button>
+  </div>
+
+  <main class="stage">
+    <div id="paper-ticket" class="paper-ticket">
+      <div id="glare" class="glare"></div>
+      <div class="perforation">
+        <span id="stub-left">NO. 2026-0888 · 实体锯齿票根</span>
+        <span id="stub-right">¥20</span>
+      </div>
+      <div class="ticket-body">
+        <h2 id="t-title" class="ticket-headline">喜相逢 · 烫金红运</h2>
+        <p id="t-sub" class="ticket-sub">移动鼠标感受 3D 纸张倾角与金属反光流光</p>
+        <div class="mock-foil">
+          <span id="foil-title">🪙 动态金属反光涂层</span>
+          <span style="font-size:11px;opacity:0.75;margin-top:4px;">支持撕开虚线票根 + 真实废票堆叠桌面</span>
+        </div>
+        <div class="stub-footer">
+          <span>|||| ||| || |||| |||</span>
+          <span>VALID FOR FUN ONLY</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="notes" class="feature-notes">
+      <strong>🏮 烟火福彩亭升级亮点：</strong><br/>
+      暖木彩票柜台桌面 + 真实纸卡锯齿缺口 + 随倾斜流动的烫金高光 + 刮完随手甩进桌角「中奖收藏夹 / 废票堆」的物理仪式感！
+    </div>
+  </main>
+
+  <script>
+    const CONFIG = {
+      booth: {
+        title: "喜相逢 · 烫金红运",
+        sub: "移动鼠标感受 3D 纸张倾角与烫金反光流光",
+        foil: "🪙 香槟金烫印涂层",
+        note: "<strong>🏮 烟火福彩亭升级亮点：</strong><br/>暖木彩票柜台桌面 + 真实纸卡锯齿缺口 + 随倾斜流动的烫金高光 + 刮完随手甩进桌角「中奖收藏夹 / 废票堆」的物理仪式感！"
+      },
+      pastel: {
+        title: "草莓幸运星 ✨ Lucky",
+        sub: "像拆盲盒和拍立得一样软萌治愈的刮刮卡",
+        foil: "🌈 糖果全息镭射涂层",
+        note: "<strong>🎀 奶油甜心镭射升级亮点：</strong><br/>柔和马卡龙粉紫桌面 + 拍立得白边相纸质感 + 彩虹全息刮层 + 软萌泡泡/风铃音效，女生拿在手里会超爱拍照分享！"
+      },
+      luxe: {
+        title: "BLACK GOLD · 至尊黑金",
+        sub: "拉斯维加斯丝绒赌桌 × 极简高定黑金工艺",
+        foil: "💎 液态铂金拉丝涂层",
+        note: "<strong>🖤 黑金奢华升级亮点：</strong><br/>极简暗黑丝绒桌面 + 高对比度液态铂金/鎏金反光 + 影院级头奖镜头拉近特效，反差感和暴富冲击力最强！"
+      }
+    };
+
+    const card = document.getElementById("paper-ticket");
+    const glare = document.getElementById("glare");
+
+    document.querySelectorAll(".style-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".style-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const key = btn.dataset.style;
+        document.body.className = "theme-" + key;
+        document.getElementById("t-title").textContent = CONFIG[key].title;
+        document.getElementById("t-sub").textContent = CONFIG[key].sub;
+        document.getElementById("foil-title").textContent = CONFIG[key].foil;
+        document.getElementById("notes").innerHTML = CONFIG[key].note;
+      });
+    });
+
+    // Interactive 3D tilt + specular light glare
+    document.addEventListener("pointermove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / (rect.width * 0.9)));
+      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / (rect.height * 0.9)));
+      card.style.transform = `rotateY(${dx * 9}deg) rotateX(${-dy * 9}deg)`;
+      const gx = 50 + dx * 40;
+      const gy = 50 + dy * 40;
+      glare.style.background = `radial-gradient(circle at ${gx}% ${gy}%, rgba(255,255,255,0.34) 0%, transparent 58%)`;
+    });
+  </script>
+</body>
+</html>

@@ -24,13 +24,15 @@ interface ScratchZoneProps {
   hintTitle: string;
   hintSub?: string;
   revealed: boolean;
-  /** Optional grid dimensions so we can detect individual cell reveals for micro-chimes */
+  /** Optional grid dimensions so we can detect individual cell reveals */
   gridCols?: number;
   gridRows?: number;
   winCellIndices?: number[];
+  trackAllCells?: boolean;
   autoRevealThreshold?: number;
   onProgress?: (pct: number) => void;
   onWinCellPeek?: (cellIndex: number) => void;
+  onCellPeek?: (cellIndex: number) => void;
   onComplete: () => void;
   children: React.ReactNode;
   className?: string;
@@ -46,9 +48,11 @@ export const ScratchZone: React.FC<ScratchZoneProps> = ({
   gridCols,
   gridRows,
   winCellIndices,
+  trackAllCells = false,
   autoRevealThreshold = 70,
   onProgress,
   onWinCellPeek,
+  onCellPeek,
   onComplete,
   children,
   className = '',
@@ -210,11 +214,15 @@ export const ScratchZone: React.FC<ScratchZoneProps> = ({
     const pct = total > 0 ? Math.min(100, Math.round((cleared / total) * 100)) : 0;
     onProgress?.(pct);
 
-    // 2. Check individual winning cells peeking out for instant "叮!" thrill
-    if (gridCols && gridRows && winCellIndices && winCellIndices.length > 0 && onWinCellPeek) {
+    // 2. Check individual cells peeking out (for instant "叮!" chime & 3-in-a-row 听牌 heartbeat)
+    if (gridCols && gridRows && (trackAllCells || (winCellIndices && winCellIndices.length > 0))) {
       const cellW = w / gridCols;
       const cellH = h / gridRows;
-      for (const idx of winCellIndices) {
+      const indicesToCheck = trackAllCells
+        ? Array.from({ length: gridCols * gridRows }, (_, idx) => idx)
+        : winCellIndices || [];
+
+      for (const idx of indicesToCheck) {
         if (peekedWinCellsRef.current.has(idx)) continue;
         const col = idx % gridCols;
         const row = Math.floor(idx / gridCols);
@@ -234,7 +242,10 @@ export const ScratchZone: React.FC<ScratchZoneProps> = ({
         }
         if (cellTotal > 0 && cellCleared / cellTotal >= 0.42) {
           peekedWinCellsRef.current.add(idx);
-          onWinCellPeek(idx);
+          onCellPeek?.(idx);
+          if (winCellIndices?.includes(idx)) {
+            onWinCellPeek?.(idx);
+          }
         }
       }
     }

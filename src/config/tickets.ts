@@ -1,4 +1,46 @@
-import { ScratchTool, TicketTheme } from '../types/game';
+import { AppSkin, ScratchTool, TicketTheme } from '../types/game';
+
+/** 固定中奖金额档位（严格标准票面金额） */
+export const FIXED_PRIZE_AMOUNTS = [10, 20, 50, 100, 200, 500, 1000, 10000] as const;
+
+export const APP_SKINS: AppSkin[] = [
+  {
+    id: 'booth',
+    name: '烟火福彩亭',
+    icon: '🏮',
+    pageBg: 'radial-gradient(circle at 50% -10%, #4d2817 0%, #21100a 65%)',
+    headerBg: 'rgba(33, 16, 10, 0.86)',
+    panelBg: 'rgba(48, 25, 16, 0.88)',
+    textPrimary: '#fff7ed',
+    textMuted: '#e7c6a9',
+    notchBg: '#21100a',
+    isLight: false,
+  },
+  {
+    id: 'pastel',
+    name: '奶油甜心',
+    icon: '🎀',
+    pageBg: 'radial-gradient(circle at 50% 0%, #fff1f5 0%, #fce7f3 48%, #f3e8ff 100%)',
+    headerBg: 'rgba(255, 245, 250, 0.88)',
+    panelBg: 'rgba(255, 255, 255, 0.84)',
+    textPrimary: '#501540',
+    textMuted: '#8d537b',
+    notchBg: '#fce7f3',
+    isLight: true,
+  },
+  {
+    id: 'luxe',
+    name: '黑金高定',
+    icon: '🖤',
+    pageBg: 'radial-gradient(circle at 50% -10%, #271b3d 0%, #0b0a10 68%)',
+    headerBg: 'rgba(11, 10, 16, 0.88)',
+    panelBg: 'rgba(24, 21, 33, 0.90)',
+    textPrimary: '#faf5ff',
+    textMuted: '#b8a9cc',
+    notchBg: '#0b0a10',
+    isLight: false,
+  },
+];
 
 export const SCRATCH_TOOLS: ScratchTool[] = [
   {
@@ -35,13 +77,31 @@ export const SCRATCH_TOOLS: ScratchTool[] = [
 
 export const TICKET_THEMES: TicketTheme[] = [
   {
+    id: 'bingo',
+    name: '幸运井字 · 三连',
+    subtitle: '横 / 竖 / 斜 刮出 3 个相同符号即中固定大奖，2 缺 1 触发听牌心跳！',
+    price: 20,
+    topPrize: 10000,
+    badgeText: 'v2 新玩法 · 听牌心跳',
+    foilStyle: 'gold',
+    playMode: 'three-in-row',
+    gridCols: 3,
+    cellCount: 9,
+    winningNumberCount: 0,
+    cardGradient: 'linear-gradient(155deg, #c81e32 0%, #8f0f20 58%, #540712 100%)',
+    borderColor: '#f5c358',
+    accentText: '#fde68a',
+    tagBg: 'linear-gradient(135deg, #fde68a, #d97706)',
+  },
+  {
     id: 'fortune',
     name: '招财进宝 · 大吉',
-    subtitle: '匹配中奖号码得奖金，刮出「福」字直接双倍！',
+    subtitle: '匹配中奖号码得固定奖金，刮出「福」字直接双倍！',
     price: 20,
-    topPrize: 20000,
-    badgeText: '人气爆款 · 含福字2X',
+    topPrize: 10000,
+    badgeText: '经典爆款 · 含福字2X',
     foilStyle: 'gold',
+    playMode: 'match-number',
     gridCols: 3,
     cellCount: 9,
     winningNumberCount: 2,
@@ -54,11 +114,12 @@ export const TICKET_THEMES: TicketTheme[] = [
   {
     id: 'lucky7',
     name: '幸运数字 777',
-    subtitle: '高频回血经典款，轻松连刮超解压',
+    subtitle: '¥10 入门经典票，固定档位 ¥10 起步，轻松连刮超解压',
     price: 10,
-    topPrize: 5000,
-    badgeText: '高爆率 · 轻松解压',
+    topPrize: 10000,
+    badgeText: '¥10 起步 · 高频回血',
     foilStyle: 'silver',
+    playMode: 'match-number',
     gridCols: 3,
     cellCount: 9,
     winningNumberCount: 2,
@@ -70,11 +131,12 @@ export const TICKET_THEMES: TicketTheme[] = [
   {
     id: 'miner',
     name: '黄金矿工 · 10X',
-    subtitle: '先刮9格奖区，再刮右上「倍率格」最高暴击10倍！',
+    subtitle: '¥50 起步！先刮奖区再刮右上「倍率格」最高暴击 10 倍！',
     price: 50,
-    topPrize: 100000,
+    topPrize: 10000,
     badgeText: '心跳倍率 · 最高10X',
     foilStyle: 'rose',
+    playMode: 'match-number',
     gridCols: 3,
     cellCount: 9,
     winningNumberCount: 2,
@@ -86,12 +148,13 @@ export const TICKET_THEMES: TicketTheme[] = [
   },
   {
     id: 'crown',
-    name: '皇冠至尊 · 百万',
-    subtitle: '12格奢华全息大票面，专为头奖超级演出打造',
+    name: '皇冠至尊 · 万元',
+    subtitle: '¥100 奢华 12 格全息大票面，中奖至少 ¥100，冲刺 ¥10,000！',
     price: 100,
-    topPrize: 1000000,
-    badgeText: '奢华大票 · 12格连刮',
+    topPrize: 10000,
+    badgeText: '12格大票 · ¥100起步',
     foilStyle: 'holo',
+    playMode: 'match-number',
     gridCols: 4,
     cellCount: 12,
     winningNumberCount: 3,
@@ -101,6 +164,45 @@ export const TICKET_THEMES: TicketTheme[] = [
     tagBg: 'linear-gradient(135deg, #f5d0fe, #c084fc)',
   },
 ];
+
+export const LOVE_COUPON_THEME: TicketTheme = {
+  id: 'love-coupon',
+  name: '老婆专属 · 好运彩蛋卡',
+  subtitle: '隐藏掉落甜蜜惊喜！刮开即可向老公现场兑换 💕',
+  price: 0,
+  topPrize: 0,
+  badgeText: '隐藏彩蛋 · 甜蜜兑换',
+  foilStyle: 'holo',
+  playMode: 'love-coupon',
+  gridCols: 3,
+  cellCount: 9,
+  winningNumberCount: 0,
+  cardGradient: 'linear-gradient(150deg, #ec4899 0%, #be185d 56%, #831843 100%)',
+  borderColor: '#fbcfe8',
+  accentText: '#fce7f3',
+  tagBg: 'linear-gradient(135deg, #fdf2f8, #f9a8d4)',
+};
+
+export const DEFAULT_LOVE_COUPONS: { title: string; desc: string }[] = [
+  { title: '🧋 奶茶自由券', desc: '霸王茶姬 / 喜茶 / 任意想喝的奶茶，立刻安排！' },
+  { title: '🍽️ 免做家务 + 按摩券', desc: '老公承包今晚洗碗，外加 20 分钟肩颈按摩！' },
+  { title: '🍣 周末大餐决定权', desc: '这周末吃什么、去哪吃，全部由老婆说了算！' },
+  { title: '🛍️ 购物车心愿券', desc: '清空购物车里一件你种草已久的小心愿！' },
+  { title: '🎬 专属电影之夜', desc: '零食饮料配齐，陪你窝在沙发看你想看的片！' },
+];
+
+export const BINGO_LINES: number[][] = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+];
+
+export const BINGO_SYMBOLS = ['💎', '🧧', '🍒', '🔔', '🍀', '⭐', '👑'];
 
 export const INITIAL_BALANCE = 500;
 export const REFILL_AMOUNT = 1000;

@@ -141,6 +141,30 @@ class AudioSynth {
     osc.stop(now + 0.35);
   }
 
+  /** Tense double-beat heartbeat ("lub-dub") for 2-in-a-row 听牌 anticipation! */
+  public playHeartbeat() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const beats = [0, 0.16];
+    beats.forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx === 0 ? 92 : 76, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(38, now + offset + 0.14);
+
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.34 : 0.24, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.17);
+    });
+  }
+
   /** Soft card deal swoosh */
   public playDealCard() {
     const ctx = this.ensureContext();

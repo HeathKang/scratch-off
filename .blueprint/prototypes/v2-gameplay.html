@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v2 方向 B：差异化新玩法交互原型</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2d163b 0%, #120c18 75%);
+      color: #faf5ff;
+      min-height: 100vh;
+    }
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 12px;
+      background: rgba(0,0,0,0.28);
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      color: #d8c8eb;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #2b1200;
+      border-color: transparent;
+    }
+    .wrap {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+    }
+    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel.active { display: flex; }
+
+    /* Mode 1: Tic-Tac-Toe 3-in-a-row */
+    .bingo-card {
+      background: linear-gradient(155deg, #b91c1c, #7f1d1d);
+      border: 2px solid #fbbf24;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+    }
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .bingo-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #d4d8e0, #f3f5f8 45%, #9ca3af);
+      color: #475569;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.22s;
+      border: 2px solid rgba(255,255,255,0.4);
+    }
+    .bingo-cell.revealed {
+      background: #fffbeb;
+      color: #78350f;
+      border-color: #f59e0b;
+      font-size: 28px;
+    }
+    .bingo-cell.listening {
+      animation: pulseBorder 0.7s infinite alternate;
+      border-color: #ef4444;
+    }
+    .bingo-cell.winner {
+      background: linear-gradient(180deg, #fef08a, #f59e0b);
+      transform: scale(1.04);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.8);
+    }
+    @keyframes pulseBorder {
+      from { box-shadow: 0 0 4px rgba(239,68,68,0.4); }
+      to { box-shadow: 0 0 18px rgba(251,191,36,0.95); }
+    }
+    .status-pill {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.3);
+      font-size: 12px;
+      color: #fde68a;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* Mode 2: Full Book Stack */
+    .stack-box {
+      background: #1e152a;
+      border: 1px solid rgba(251,191,36,0.3);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+    }
+    .ticket-stack {
+      position: relative;
+      height: 130px;
+      margin: 14px auto;
+      width: 240px;
+    }
+    .stack-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #d92638, #881337);
+      border: 2px solid #fbbf24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #fcd34d, #f59e0b);
+      color: #3b1706;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Mode 3: Wife Surprise Coupon */
+    .love-card {
+      background: linear-gradient(150deg, #fdf2f8, #fce7f3 55%, #f5d0fe);
+      border: 2px solid #f472b6;
+      border-radius: 20px;
+      padding: 18px;
+      color: #831843;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(236, 72, 153, 0.25);
+    }
+    .coupon-box {
+      margin-top: 14px;
+      padding: 24px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f9a8d4, #fbcfe8 40%, #e9d5ff);
+      border: 2px dashed #db2777;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .coupon-box.opened {
+      background: #ffffff;
+      border-style: solid;
+    }
+  </style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" data-p="bingo">🍒 玩法 1：三连成线（听牌心跳）</button>
+    <button class="tab" data-p="book">📦 玩法 2：来一整本（10连拆封）</button>
+    <button class="tab" data-p="love">💌 玩法 3：宠妻隐藏兑换券</button>
+  </div>
+
+  <main class="wrap">
+    <!-- Panel 1: 3-in-a-row -->
+    <section id="p-bingo" class="panel active">
+      <div class="bingo-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:18px;font-weight:900;color:#fef08a;">🍒 幸运井字三连</div>
+            <div style="font-size:11px;color:#fecaca;">横 / 竖 / 斜 刮出 3 个相同符号即爆 ¥888！</div>
+          </div>
+          <span style="background:#fde047;color:#713f12;font-size:11px;font-weight:900;padding:3px 8px;border-radius:8px;">点击模拟刮开</span>
+        </div>
+        <div id="bingo-grid" class="bingo-grid"></div>
+      </div>
+      <div id="bingo-status" class="status-pill">点击银色格子模拟逐格刮开，体验「2缺1听牌心跳」</div>
+      <button id="reset-bingo" class="btn">🔄 重置一张井字票</button>
+    </section>
+
+    <!-- Panel 2: Full Book -->
+    <section id="p-book" class="panel">
+      <div class="stack-box">
+        <div style="font-size:17px;font-weight:900;color:#fde68a;">📦 老板，来一整本！（10张连刮）</div>
+        <div style="font-size:12px;color:#c4b5fd;margin-top:4px;">成本 ¥200 · 一张接一张刷刷刮，最后出整本盈亏战报</div>
+        <div class="ticket-stack">
+          <div class="stack-layer" style="transform:translate(8px, 8px);opacity:0.4;"></div>
+          <div class="stack-layer" style="transform:translate(4px, 4px);opacity:0.7;"></div>
+          <div id="top-stack" class="stack-layer">
+            <div id="stack-idx" style="font-size:22px;color:#fef08a;">第 1 / 10 张</div>
+            <div id="stack-sub" style="font-size:12px;color:#fecaca;margin-top:4px;">本本累计中奖 ¥0</div>
+          </div>
+        </div>
+        <button id="scratch-next-book" class="btn">⚡ 刮开当前这张 → 换下一张</button>
+      </div>
+    </section>
+
+    <!-- Panel 3: Wife Surprise Coupon -->
+    <section id="p-love" class="panel">
+      <div class="love-card">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#db2777;">✨ 隐藏掉落 · 专属彩蛋票 ✨</div>
+        <h2 style="margin:6px 0 4px;font-size:22px;font-weight:900;">💌 老婆专属好运卡</h2>
+        <div style="font-size:12px;opacity:0.85;">每刮满 10 张或随机掉落一张，奖品由你自定义！</div>
+        <div id="coupon-box" class="coupon-box">
+          <div id="coupon-text" style="font-size:16px;font-weight:900;">🪙 点击刮开你的专属神秘大奖</div>
+          <div id="coupon-sub" style="font-size:11px;margin-top:6px;opacity:0.75;">（支持自定义奖池：奶茶 / 免做家务 / 周末大餐 / 神秘礼物）</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Tabs
+    document.querySelectorAll(".tab").forEach(t => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        t.classList.add("active");
+        document.getElementById("p-" + t.dataset.p).classList.add("active");
+      });
+    });
+
+    // Mode 1: Bingo 3-in-a-row demo (middle row is 💎💎💎!)
+    const SYMBOLS = ["🍒", "🍋", "🔔", "💎", "💎", "💎", "🍀", "⭐", "🔔"];
+    let opened = new Set();
+    const grid = document.getElementById("bingo-grid");
+    const status = document.getElementById("bingo-status");
+
+    function renderBingo() {
+      grid.innerHTML = SYMBOLS.map((sym, i) => {
+        const isRev = opened.has(i);
+        const midOpened = [3,4,5].filter(x => opened.has(x)).length;
+        const isListen = !isRev && [3,4,5].includes(i) && midOpened === 2;
+        const isWin = isRev && [3,4,5].includes(i) && midOpened === 3;
+        return `<div class="bingo-cell ${isRev ? "revealed" : ""} ${isListen ? "listening" : ""} ${isWin ? "winner" : ""}" data-i="${i}">
+          ${isRev ? sym : (isListen ? "💓 听牌!" : "刮开")}
+        </div>`;
+      }).join("");
+
+      const midOpened = [3,4,5].filter(x => opened.has(x)).length;
+      if (midOpened === 3) status.textContent = "🎉 钻石三连成线！！爆中 ¥888 大奖！";
+      else if (midOpened === 2) status.textContent = "💓 听牌啦！！中排已经刮出 2 个 💎，最后一格心跳拉满！";
+      else status.textContent = "点击中间一排格子试试，体验「2缺1听牌」心跳感！";
+
+      grid.querySelectorAll(".bingo-cell").forEach(el => {
+        el.addEventListener("click", () => {
+          opened.add(Number(el.dataset.i));
+          renderBingo();
+        });
+      });
+    }
+    document.getElementById("reset-bingo").addEventListener("click", () => { opened = new Set(); renderBingo(); });
+    renderBingo();
+
+    // Mode 2: Full book stack
+    let bookIdx = 1, bookWon = 0;
+    document.getElementById("scratch-next-book").addEventListener("click", () => {
+      if (bookIdx > 10) { bookIdx = 1; bookWon = 0; }
+      const prize = [0, 0, 20, 30, 50, 100, 200][Math.floor(Math.random() * 7)];
+      bookWon += prize;
+      const top = document.getElementById("top-stack");
+      top.style.transform = "translateX(40px) rotate(6deg)";
+      top.style.opacity = "0.2";
+      setTimeout(() => {
+        bookIdx++;
+        top.style.transform = "none";
+        top.style.opacity = "1";
+        if (bookIdx > 10) {
+          document.getElementById("stack-idx").textContent = "📊 整本战报出炉！";
+          document.getElementById("stack-sub").textContent = `花费 ¥200 → 累计回血 ¥${bookWon}（${bookWon >= 200 ? "净赚 🎉" : "差一点回本"}）`;
+        } else {
+          document.getElementById("stack-idx").textContent = `第 ${bookIdx} / 10 张`;
+          document.getElementById("stack-sub").textContent = `刚中 ¥${prize} · 本本累计 ¥${bookWon}`;
+        }
+      }, 180);
+    });
+
+    // Mode 3: Wife coupon
+    const COUPONS = [
+      "🧋 随时兑换：霸王茶姬 / 喜茶任选一杯！",
+      "🍽️ 随时兑换：老公承包今晚洗碗 + 按摩 20 分钟！",
+      "🍣 随时兑换：周末想吃什么大餐你说了算！",
+      "🛍️ 终极彩蛋：清空购物车里的一件小心愿！"
+    ];
+    let cIdx = 0;
+    document.getElementById("coupon-box").addEventListener("click", (e) => {
+      const box = e.currentTarget;
+      box.classList.add("opened");
+      document.getElementById("coupon-text").textContent = COUPONS[cIdx % COUPONS.length];
+      document.getElementById("coupon-sub").textContent = "再点一次可预览下一张隐藏兑换券 💕";
+      cIdx++;
+    });
+  </script>
+</body>
+</html>

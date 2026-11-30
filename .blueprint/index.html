@@ -186,9 +186,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 id="project-title" class="text-base sm:text-lg font-bold text-slate-900">刮刮乐手感模拟器 (Scratch-Off Sim)</h1>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">v1</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">v2 · 迭代方向讨论</span>
           </div>
-          <p class="text-xs text-slate-500">极致拟真刮擦手感 × 多巴胺爆棚的大奖庆典演出</p>
+          <p class="text-xs text-slate-500">v1 已上线体验 → 讨论 v2 优先升级「视觉拟物风格」还是「差异化新玩法」</p>
         </div>
       </div>
 
@@ -212,8 +212,8 @@
     <section id="tab-idea" class="tab-panel active space-y-5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-xl font-bold text-slate-900">💡 项目愿景与 MVP 边界</h2>
-          <p class="text-sm text-slate-500">聚焦“指尖物理反馈”与“中奖情绪释放”，打造零门槛、高爽感的纯前端刮刮乐模拟器。</p>
+          <h2 class="text-xl font-bold text-slate-900">💡 v2 迭代方向决策：画面风格 vs 玩法升级</h2>
+          <p class="text-sm text-slate-500">v1 已经跑通了核心刮擦手感与 Cloudflare 上线。v2 我们对比两个升级维度，并给出推荐的黄金组合。</p>
         </div>
         <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="💡 愿景与 MVP">
           + 添加批注
@@ -221,48 +221,55 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="card">
-          <h3 class="text-sm font-semibold text-amber-700 mb-2">痛点与场景</h3>
-          <p class="text-sm text-slate-700">现实中买刮刮乐既花钱又难中大奖，而市面上的普通网页刮刮乐往往只是生硬的圆形橡皮擦，缺乏金属涂层阻力、碎屑飞溅、沙沙音效以及中大奖时的视听冲击力，导致“刮起来像擦黑板，中奖了像弹提示框”。</p>
+        <div class="card border-t-4 border-t-rose-500">
+          <h3 class="text-sm font-bold text-rose-700 mb-2">🎨 方向 A：画面、材质与拟物交互</h3>
+          <p class="text-sm text-slate-700 mb-2">解决“像网页小游戏”而不是“手里拿着一张真彩票”的问题，<strong>每张票的沉浸感都会成倍放大</strong>。</p>
+          <ul class="list-disc pl-4 text-xs text-slate-600 space-y-1">
+            <li>3 套可切换主题风格：<strong>烟火福彩亭</strong> / <strong>奶油甜心镭射</strong> / <strong>黑金高定</strong></li>
+            <li>实体锯齿撕边票根 + 3D 倾角动态金属流光</li>
+            <li>真实桌面仪式感：撕票动画、刮完随手滑走丢进废票堆/收藏夹</li>
+          </ul>
         </div>
-        <div class="card">
-          <h3 class="text-sm font-semibold text-amber-700 mb-2">目标用户</h3>
-          <p class="text-sm text-slate-700">喜欢休闲解压、ASMR 触觉/听觉体验的桌面与移动端玩家；想零成本体验“连刮一整本”“一发入魂中百万”爽感的泛娱乐用户。</p>
+        <div class="card border-t-4 border-t-amber-500">
+          <h3 class="text-sm font-bold text-amber-700 mb-2">🎮 方向 B：差异化新玩法与情绪钩子</h3>
+          <p class="text-sm text-slate-700 mb-2">解决“4款票本质都是比数字，刮15张后容易腻”的问题，<strong>引入真正的听牌悬念与惊喜</strong>。</p>
+          <ul class="list-disc pl-4 text-xs text-slate-600 space-y-1">
+            <li><strong>🍒 三连成线（井字宾果）</strong>：刮出 2 个相同图标时触发「听牌心跳」与红光脉冲</li>
+            <li><strong>📦 来一整本（10连拆封）</strong>：一摞票连续刷刷刮，最后出整本盈亏战报</li>
+            <li><strong>💌 宠妻隐藏兑换券</strong>：随机掉落真实奖励（奶茶/免洗碗/大餐），情绪价值拉满！</li>
+          </ul>
         </div>
-        <div class="card">
-          <h3 class="text-sm font-semibold text-amber-700 mb-2">核心价值</h3>
-          <p class="text-sm text-slate-700">用 <strong>60fps Canvas 涂层物理 + 速度感应 Web Audio ASMR 刮擦声 + 金属屑粒子 + 移动端震动</strong> 还原真实刮卡手感；用 <strong>分级中奖演出（金币喷泉、屏幕震动、数字滚动、圣光射线、和弦号角）</strong> 拉满中大奖的多巴胺快感。</p>
+        <div class="card border-t-4 border-t-emerald-600 bg-emerald-50/40">
+          <h3 class="text-sm font-bold text-emerald-800 mb-2">🏆 推荐方案：70% 视觉交互 + 30% 爆款玩法</h3>
+          <p class="text-sm text-slate-700 mb-2"><strong>先定一套你老婆最喜欢的视觉风格（推荐切到「🎨 UI 交互原型」直接对比 3 种画风）</strong>，让每一张票都精致得像真品；</p>
+          <p class="text-xs text-emerald-900 font-medium">再补上「🍒 三连听牌玩法」+「💌 隐藏宠妻兑换券」或「📦 来一整本」，既有第一眼惊艳感，又有长期玩不腻的爽点！</p>
         </div>
       </div>
 
       <div class="card">
-        <h3 class="text-base font-semibold text-slate-900 mb-3">MVP 范围矩阵</h3>
+        <h3 class="text-base font-semibold text-slate-900 mb-3">v2 候选功能优先级评估</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200">
-            <div class="font-semibold text-emerald-800 mb-2">✅ P0 · 核心必做 (MVP)</div>
+            <div class="font-semibold text-emerald-800 mb-2">🔥 最高性价比（强烈建议 v2 做）</div>
             <ul class="list-disc pl-5 space-y-1 text-emerald-900">
-              <li>高拟真双层 Canvas 刮卡引擎（金属拉丝涂层、不规则边缘笔刷、实时碎屑粒子物理）</li>
-              <li>多工具切换（一元硬币 / 精细指甲 / 宽口刮片）对应不同笔触宽度、光标姿态与音效频段</li>
-              <li>Web Audio 实时合成刮擦 ASMR 音效（随滑动速度动态调制音量与滤波频率）</li>
-              <li>分级大奖庆典系统（小奖 / 大奖 / Mega Jackpot：镜头震动、全屏礼花金币、滚动金额、胜利和弦）</li>
-              <li>3~4 款不同面值与玩法的经典票种 + 虚拟钱包（本地持久化 + 破产救济金循环）</li>
+              <li>选定主视觉皮肤（福彩亭 / 奶油甜心 / 黑金）+ 实体锯齿票根与 3D 烫金流光</li>
+              <li>新增「🍒 井字三连」新机制 + 2缺1「听牌心跳」悬念动效</li>
+              <li>新增「💌 隐藏宠妻兑换券」彩蛋（可后台/URL参数自定义奖池）</li>
             </ul>
           </div>
           <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200">
-            <div class="font-semibold text-amber-800 mb-2">⏭️ P1 · 进阶迭代</div>
+            <div class="font-semibold text-amber-800 mb-2">⏭️ v2.5 顺手可加</div>
             <ul class="list-disc pl-5 space-y-1 text-amber-900">
-              <li>“来一整本（10连/20连）”撕票动画与连续快刮模式</li>
-              <li>临近中奖悬念演出（刮出第一个匹配号后心跳脉冲、局部微光提示）</li>
-              <li>票面自定义工坊（玩家可自制祝福刮刮卡生成链接分享给朋友）</li>
-              <li>成就徽章馆、资产盈亏曲线图与 PWA 离线安装支持</li>
+              <li>「📦 来一整本 ×10」连续快刮与整本盈亏结算单</li>
+              <li>桌面“废票堆 / 大奖陈列墙”滑动收票交互</li>
+              <li>一键生成「中奖战报长图」发朋友圈/微信炫耀</li>
             </ul>
           </div>
           <div class="p-3.5 rounded-lg bg-slate-100 border border-slate-200">
-            <div class="font-semibold text-slate-700 mb-2">🚫 明确不做 (Out of Scope)</div>
+            <div class="font-semibold text-slate-700 mb-2">⏸️ 暂缓（避免过度复杂）</div>
             <ul class="list-disc pl-5 space-y-1 text-slate-700">
-              <li>任何真实货币充值、提现或涉赌支付系统（纯虚拟币娱乐模拟）</li>
-              <li>重型后端服务器与强制账号登录体系（MVP 阶段 100% 本地优先）</li>
-              <li>需要复杂 3D 建模的 WebGL 场景（优先保证轻量首屏加载与丝滑 60fps 触控响应）</li>
+              <li>复杂的多人联机排行榜与账号系统</li>
+              <li>重型 3D WebGL 渲染（保持移动端秒开与 60fps 流畅）</li>
             </ul>
           </div>
         </div>
@@ -665,9 +672,9 @@ interface GeneratedTicket {
       projectName: "刮刮乐手感模拟器 (Scratch-Off Sim)",
       storageKey: "kickoff_feedback_" + location.pathname + "_scratch-off-sim",
       prototypes: [
-        { id: "scratch", label: "🪙 核心刮卡台（可试玩）", src: "prototypes/scratch.html" },
-        { id: "shop", label: "🏪 选票柜台", src: "prototypes/shop.html" },
-        { id: "stats", label: "🏆 战绩与成就馆", src: "prototypes/stats.html" }
+        { id: "v2-visual", label: "✨ v2 方向A：3种视觉风格与3D流光对比", src: "prototypes/v2-visual.html" },
+        { id: "v2-gameplay", label: "🎮 v2 方向B：三连听牌 / 整本 / 宠妻彩蛋", src: "prototypes/v2-gameplay.html" },
+        { id: "scratch", label: "🪙 v1 基准：核心刮卡台", src: "prototypes/scratch.html" }
       ]
     };
 

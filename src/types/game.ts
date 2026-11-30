@@ -1,5 +1,20 @@
 export type ToolId = 'coin' | 'nail' | 'scraper';
 
+export type SkinId = 'booth' | 'pastel' | 'luxe';
+
+export interface AppSkin {
+  id: SkinId;
+  name: string;
+  icon: string;
+  pageBg: string;
+  headerBg: string;
+  panelBg: string;
+  textPrimary: string;
+  textMuted: string;
+  notchBg: string;
+  isLight: boolean;
+}
+
 export interface ScratchTool {
   id: ToolId;
   name: string;
@@ -15,6 +30,8 @@ export type FoilStyle = 'silver' | 'gold' | 'holo' | 'rose';
 
 export type WinTier = 'none' | 'small' | 'big' | 'jackpot';
 
+export type PlayMode = 'match-number' | 'three-in-row' | 'love-coupon';
+
 export interface TicketTheme {
   id: string;
   name: string;
@@ -23,9 +40,10 @@ export interface TicketTheme {
   topPrize: number;
   badgeText: string;
   foilStyle: FoilStyle;
+  playMode: PlayMode;
   gridCols: 3 | 4;
   cellCount: 9 | 12;
-  winningNumberCount: 2 | 3;
+  winningNumberCount: 0 | 2 | 3;
   hasMultiplierBox?: boolean;
   hasFuBonus?: boolean;
   cardGradient: string;
@@ -37,6 +55,7 @@ export interface TicketTheme {
 export interface TicketCell {
   index: number;
   num: number;
+  symbol?: string;
   amount: number;
   isWin: boolean;
   isFuBonus?: boolean;
@@ -44,9 +63,16 @@ export interface TicketCell {
 
 export interface GeneratedTicket {
   uid: string;
+  serialNo: string;
   themeId: string;
+  playMode: PlayMode;
   winningNumbers: number[];
   cells: TicketCell[];
+  /** For 3-in-a-row mode: winning line indices (e.g. [3,4,5]) */
+  winningLine?: number[];
+  /** For love-coupon mode */
+  couponTitle?: string;
+  couponDesc?: string;
   multiplier: number;
   baseWin: number;
   totalWin: number;
@@ -59,6 +85,7 @@ export interface HistoryEntry {
   price: number;
   win: number;
   tier: WinTier;
+  couponTitle?: string;
   timestamp: number;
 }
 
