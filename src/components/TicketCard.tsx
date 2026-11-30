@@ -11,24 +11,24 @@ interface TicketCardProps {
   tool: ScratchTool;
   revealed: boolean;
   shakeMode: 'none' | 'normal' | 'mega';
+  exitAnim?: 'none' | 'fly-discard' | 'fly-win';
   onProgress: (pct: number) => void;
   onComplete: () => void;
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
   theme,
-  skin,
   ticket,
   tool,
   revealed,
   shakeMode,
+  exitAnim = 'none',
   onProgress,
   onComplete,
 }) => {
   const [peekedCells, setPeekedCells] = useState<Set<number>>(new Set());
   const [peekedWins, setPeekedWins] = useState<Set<number>>(new Set());
   const [multRevealed, setMultRevealed] = useState(false);
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 30, rx: 0, ry: 0 });
   const heartbeatPlayedRef = useRef(false);
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
     [ticket.cells]
   );
 
-  // Detect live 2-in-a-row "听牌" (listening) in three-in-row mode!
+  // Detect live 2-in-a-row "听牌" (listening) in three-in-row mode
   const listeningCells = useMemo(() => {
     const result = new Set<number>();
     if (ticket.playMode !== 'three-in-row' || revealed) return result;
@@ -69,7 +69,6 @@ export const TicketCard: React.FC<TicketCardProps> = ({
     return result;
   }, [ticket.playMode, ticket.cells, peekedCells, revealed]);
 
-  // Play tense heartbeat audio once when entering 听牌!
   useEffect(() => {
     if (listeningCells.size > 0 && !heartbeatPlayedRef.current && !revealed) {
       heartbeatPlayedRef.current = true;
@@ -101,409 +100,336 @@ export const TicketCard: React.FC<TicketCardProps> = ({
     });
   };
 
-  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    setGlarePos({
-      x: Math.round(nx * 100),
-      y: Math.round(ny * 100),
-      rx: (0.5 - ny) * 5,
-      ry: (nx - 0.5) * 5,
-    });
-  };
-
-  const handleCardPointerLeave = () => {
-    setGlarePos({ x: 50, y: 30, rx: 0, ry: 0 });
-  };
-
-  const shakeClass =
-    shakeMode === 'mega'
+  const motionClass =
+    exitAnim === 'fly-win'
+      ? 'animate-fly-win'
+      : exitAnim === 'fly-discard'
+      ? 'animate-fly-discard'
+      : shakeMode === 'mega'
       ? 'animate-mega-shake'
       : shakeMode === 'normal'
       ? 'animate-card-shake'
-      : '';
-
-  // Pastel skin gives tickets a charming Polaroid-style white paper border
-  const effectiveGradient =
-    skin.id === 'pastel' && ticket.playMode !== 'love-coupon'
-      ? 'linear-gradient(150deg, #ffffff 0%, #fff0f6 52%, #f3e8ff 100%)'
-      : theme.cardGradient;
-
-  const effectiveBorder =
-    skin.id === 'pastel' && ticket.playMode !== 'love-coupon' ? '#f9a8d4' : theme.borderColor;
-
-  const isPastelCard = skin.id === 'pastel' && ticket.playMode !== 'love-coupon';
+      : 'animate-card-deal';
 
   return (
     <div
       key={ticket.uid}
-      onPointerMove={handleCardPointerMove}
-      onPointerLeave={handleCardPointerLeave}
-      style={{
-        background: effectiveGradient,
-        borderColor: effectiveBorder,
-        transform: `perspective(900px) rotateX(${glarePos.rx}deg) rotateY(${glarePos.ry}deg)`,
-        transition: 'transform 0.16s ease-out',
-      }}
-      className={`relative w-full max-w-[430px] rounded-[18px] border-2 shadow-[0_22px_55px_rgba(0,0,0,0.45)] overflow-hidden animate-card-deal ${shakeClass}`}
+      className={`cartoon-ticket-frame relative w-full max-w-[440px] ${motionClass}`}
     >
-      {/* Dynamic Metallic Specular Glare */}
+      {/* Inner Colored Watercolor Paper Body */}
       <div
-        className="pointer-events-none absolute inset-0 z-30 opacity-65 mix-blend-overlay"
-        style={{
-          background: `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255,255,255,0.42) 0%, transparent 58%)`,
-        }}
-      />
-
-      {/* Top Perforated Physical Ticket Stub with Circular Notches */}
-      <div
-        className={`relative z-10 flex items-center justify-between px-4 py-2 border-b-2 border-dashed text-[11px] font-bold tracking-wider ${
-          isPastelCard
-            ? 'border-pink-300/80 text-pink-700/80'
-            : 'border-amber-200/30 text-amber-100/80'
-        }`}
+        style={{ background: theme.cardGradient }}
+        className="relative rounded-[10px] overflow-hidden border-2 border-dashed border-[#fff3d6]/65 paper-grain"
       >
-        {/* Left & Right Circular Paper Notches */}
-        <span
-          className="absolute -bottom-2.5 -left-2.5 w-5 h-5 rounded-full"
-          style={{ background: skin.notchBg }}
-        />
-        <span
-          className="absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full"
-          style={{ background: skin.notchBg }}
-        />
-
-        <span className="font-mono">{ticket.serialNo}</span>
-        <span
-          className="px-2 py-0.5 rounded-md font-black text-[11px] text-amber-950 shadow-sm"
-          style={{ background: theme.tagBg }}
-        >
-          {ticket.playMode === 'love-coupon' ? '💕 专属彩蛋' : `面值 ¥${theme.price}`}
+        {/* Decorative Cartoon Burst Stars in Corners (matching ui-prototype.png!) */}
+        <span className="pointer-events-none select-none absolute top-2 left-2.5 text-amber-300/65 text-lg leading-none -rotate-12">
+          ✦
         </span>
-      </div>
+        <span className="pointer-events-none select-none absolute top-2 right-2.5 text-amber-300/65 text-lg leading-none rotate-12">
+          ✦
+        </span>
+        <span className="pointer-events-none select-none absolute bottom-2 left-3 text-amber-300/55 text-base leading-none">
+          ★
+        </span>
+        <span className="pointer-events-none select-none absolute bottom-2 right-3 text-amber-300/55 text-base leading-none">
+          ★
+        </span>
 
-      {/* Main Ticket Body */}
-      <div className="relative z-10 p-4 sm:p-5">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div>
-            <h2
-              className="text-xl sm:text-2xl font-black tracking-wide leading-tight"
-              style={
-                isPastelCard
-                  ? { color: '#831843' }
-                  : {
-                      background: 'linear-gradient(180deg, #fffbeb 0%, #fcd34d 55%, #d97706 100%)',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                    }
-              }
+        {/* Ticket Content */}
+        <div className="relative z-10 p-3.5 sm:p-4">
+          {/* Top Serial + Face Value Sticker Row */}
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="font-mono text-[10px] font-bold text-[#fff3d6]/80 bg-black/20 px-2 py-0.5 rounded-full">
+              {ticket.serialNo}
+            </span>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[11px] font-black text-[#5b2a10] border border-[#fff7e2] shadow-sm"
+              style={{ background: theme.tagBg }}
             >
-              {theme.name}
-            </h2>
-            <p
-              className="text-[11px] sm:text-xs mt-0.5"
-              style={{ color: isPastelCard ? '#9d174d' : theme.accentText, opacity: 0.9 }}
-            >
+              {ticket.playMode === 'love-coupon'
+                ? '💕 老婆专属彩蛋'
+                : `面值 ¥${theme.price} · 最高 ¥${theme.topPrize.toLocaleString()}`}
+            </span>
+          </div>
+
+          {/* Chunky Hand-Cut Cartoon Title Sticker (like "超级好运" in ui-prototype.png!) */}
+          <div className="text-center mb-2.5">
+            <div className="inline-block bg-[#fff6df] border-2 border-[#6b2d14] rounded-2xl px-4 py-1 shadow-[0_4px_0_#6b2d14] -rotate-1">
+              <h2 className="text-xl sm:text-2xl font-black tracking-wider text-[#6b2d14] leading-tight">
+                {theme.name}
+              </h2>
+            </div>
+            <p className="text-[11px] sm:text-xs font-bold text-[#fff5dc]/95 mt-2 drop-shadow-sm">
               {theme.subtitle}
             </p>
           </div>
 
-          {ticket.playMode !== 'love-coupon' && (
-            <div className="shrink-0 text-right">
-              <div
-                className="text-[10px] font-bold"
-                style={{ color: isPastelCard ? '#be185d' : theme.accentText, opacity: 0.8 }}
-              >
-                最高奖金
-              </div>
-              <div
-                className={`text-sm font-black tabular-nums ${
-                  isPastelCard ? 'text-pink-700' : 'text-amber-300'
-                }`}
-              >
-                ¥{theme.topPrize.toLocaleString()}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Mode-specific Top Banner */}
-        {ticket.playMode === 'match-number' && (
-          <div
-            className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 mb-3 border ${
-              isPastelCard
-                ? 'bg-pink-100/70 border-pink-200'
-                : 'bg-black/30 border-amber-200/25'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className={`text-[11px] font-bold whitespace-nowrap ${
-                  isPastelCard ? 'text-pink-800' : 'text-amber-200/90'
-                }`}
-              >
-                🎯 中奖号码
-              </span>
-              <div className="flex items-center gap-1.5">
-                {ticket.winningNumbers.map((num) => (
-                  <span
-                    key={num}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-sm text-amber-950 shadow-md tabular-nums"
-                    style={{
-                      background: isPastelCard
-                        ? 'radial-gradient(circle at 35% 30%, #fff1f2, #f472b6)'
-                        : 'radial-gradient(circle at 35% 30%, #fffbeb, #f59e0b)',
-                    }}
-                  >
-                    {String(num).padStart(2, '0')}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {theme.hasMultiplierBox && (
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`text-[10px] font-bold hidden sm:inline ${
-                    isPastelCard ? 'text-pink-700' : 'text-amber-200/80'
-                  }`}
-                >
-                  倍率区
+          {/* Mode-specific Top Banner */}
+          {ticket.playMode === 'match-number' && (
+            <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 mb-2.5 bg-[#fff6e0]/95 border-2 border-[#d4a56a] shadow-inner">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-black text-[#733617] whitespace-nowrap">
+                  🎯 中奖号码
                 </span>
-                <ScratchZone
-                  ticketUid={`${ticket.uid}-mult`}
-                  foilStyle={isPastelCard ? 'holo' : 'gold'}
-                  tool={tool}
-                  hintTitle="倍率"
-                  revealed={multRevealed || revealed}
-                  autoRevealThreshold={55}
-                  onComplete={() => {
-                    setMultRevealed(true);
-                    if (ticket.multiplier > 1) {
-                      audioSynth.playCellSparkle(3);
-                      if (navigator.vibrate) navigator.vibrate(35);
-                    }
-                  }}
-                  className="w-[68px] h-[36px] rounded-lg border border-amber-300 bg-amber-50"
-                >
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-amber-100 to-amber-200">
+                <div className="flex items-center gap-1.5">
+                  {ticket.winningNumbers.map((num) => (
                     <span
-                      className={`font-black text-sm tabular-nums ${
-                        ticket.multiplier >= 5 ? 'text-red-600' : 'text-amber-900'
-                      }`}
+                      key={num}
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-sm text-[#5b250e] border-2 border-[#c27b26] bg-[#fde68a] shadow-sm tabular-nums"
                     >
-                      {ticket.multiplier}X
+                      {String(num).padStart(2, '0')}
                     </span>
-                  </div>
-                </ScratchZone>
-              </div>
-            )}
-          </div>
-        )}
-
-        {ticket.playMode === 'three-in-row' && (
-          <div
-            className={`flex items-center justify-between rounded-xl px-3 py-2 mb-3 border text-xs font-bold transition-colors ${
-              listeningCells.size > 0
-                ? 'bg-red-600/35 border-amber-300 text-amber-200 animate-pulse'
-                : isPastelCard
-                ? 'bg-pink-100/70 border-pink-200 text-pink-800'
-                : 'bg-black/30 border-amber-200/25 text-amber-200/90'
-            }`}
-          >
-            <span>
-              {listeningCells.size > 0
-                ? '💓 听牌啦！！差最后一格就三连成线！'
-                : '🍒 横 / 竖 / 斜 任意连成 3 个相同图标即中奖'}
-            </span>
-            <span className="tabular-nums shrink-0 ml-2">
-              {revealed
-                ? ticket.totalWin > 0
-                  ? `🎉 ¥${ticket.totalWin.toLocaleString()}`
-                  : '未成线'
-                : '固定档位'}
-            </span>
-          </div>
-        )}
-
-        {/* Main Scratch Zone */}
-        {ticket.playMode === 'love-coupon' ? (
-          <ScratchZone
-            ticketUid={ticket.uid}
-            foilStyle="holo"
-            tool={tool}
-            hintTitle="💕 刮开老婆专属神秘兑换券"
-            hintSub="刮开 65% 即可现场向老公兑换！"
-            revealed={revealed}
-            autoRevealThreshold={65}
-            onProgress={onProgress}
-            onComplete={onComplete}
-            className="w-full aspect-[4/2.6] rounded-xl border-2 border-pink-200 bg-white shadow-inner"
-          >
-            <div className="w-full h-full flex flex-col items-center justify-center p-5 text-center bg-gradient-to-br from-rose-50 via-pink-50 to-purple-50">
-              <div className="text-[11px] font-extrabold tracking-widest text-pink-500 uppercase mb-1">
-                ✨ 恭喜刮中专属甜蜜兑换券 ✨
-              </div>
-              <div className="text-2xl sm:text-3xl font-black text-pink-700 leading-snug">
-                {ticket.couponTitle}
-              </div>
-              <p className="text-xs sm:text-sm text-pink-900/80 mt-2 max-w-xs leading-relaxed font-medium">
-                {ticket.couponDesc}
-              </p>
-              <div className="mt-3 px-3 py-1 rounded-full bg-pink-600 text-white text-[11px] font-bold shadow">
-                永久有效 · 截图发给老公立刻兑现 💕
-              </div>
-            </div>
-          </ScratchZone>
-        ) : (
-          <ScratchZone
-            ticketUid={ticket.uid}
-            foilStyle={isPastelCard ? 'holo' : theme.foilStyle}
-            tool={tool}
-            hintTitle={
-              ticket.playMode === 'three-in-row' ? '🍒 滑动刮开寻找三连图标' : '🪙 滑动刮开幸运涂层'
-            }
-            hintSub={`固定金额 ¥${theme.price}~¥${theme.topPrize.toLocaleString()} · 刮开 70% 自动兑奖`}
-            revealed={revealed}
-            gridCols={theme.gridCols}
-            gridRows={gridRows}
-            winCellIndices={winIndices}
-            trackAllCells={ticket.playMode === 'three-in-row'}
-            autoRevealThreshold={70}
-            onProgress={onProgress}
-            onCellPeek={handleCellPeek}
-            onWinCellPeek={handleWinCellPeek}
-            onComplete={onComplete}
-            className={`w-full rounded-xl border-2 bg-[#fff9eb] shadow-inner ${
-              theme.gridCols === 4 ? 'aspect-[4/3.1]' : 'aspect-[4/3]'
-            }`}
-          >
-            <div
-              className="absolute inset-0 grid gap-1.5 sm:gap-2 p-2 sm:p-2.5"
-              style={{
-                gridTemplateColumns: `repeat(${theme.gridCols}, minmax(0, 1fr))`,
-                gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))`,
-                background: isPastelCard
-                  ? 'repeating-linear-gradient(-45deg, #fff5f8, #fff5f8 10px, #fce7f3 10px, #fce7f3 20px)'
-                  : 'repeating-linear-gradient(-45deg, #fffaf0, #fffaf0 10px, #fdf1d5 10px, #fdf1d5 20px)',
-              }}
-            >
-              {ticket.cells.map((cell) => {
-                const isThreeWin =
-                  ticket.playMode === 'three-in-row' && revealed && cell.isWin;
-                const isMatchHighlighted =
-                  ticket.playMode === 'match-number' &&
-                  cell.isWin &&
-                  (revealed || peekedWins.has(cell.index));
-                const isListeningCell = listeningCells.has(cell.index);
-
-                return (
-                  <div
-                    key={cell.index}
-                    className={`relative rounded-lg flex flex-col items-center justify-center transition-all duration-200 ${
-                      isThreeWin || isMatchHighlighted
-                        ? 'bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-orange-500 animate-win-pulse'
-                        : isListeningCell
-                        ? 'bg-rose-50 border-2 border-rose-500 animate-pulse'
-                        : 'bg-white/95 border border-dashed border-amber-300/80'
-                    }`}
-                  >
-                    {ticket.playMode === 'match-number' && cell.isWin && (
-                      <span className="absolute top-0.5 right-0.5 px-1 py-[1px] rounded text-[9px] font-black bg-red-600 text-white leading-none">
-                        {cell.isFuBonus ? '福×2' : '中'}
-                      </span>
-                    )}
-
-                    {ticket.playMode === 'three-in-row' ? (
-                      <>
-                        <div className="text-3xl sm:text-4xl leading-none">{cell.symbol}</div>
-                        {revealed && cell.isWin && (
-                          <div className="mt-1 text-[10px] font-black text-red-600 tabular-nums">
-                            三连中奖!
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          className={`font-black leading-none tabular-nums ${
-                            theme.gridCols === 4 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
-                          } ${cell.isWin ? 'text-red-600' : 'text-amber-950/85'}`}
-                        >
-                          {cell.isFuBonus ? '福' : String(cell.num).padStart(2, '0')}
-                        </div>
-                        <div
-                          className={`mt-1 font-bold tabular-nums leading-none ${
-                            theme.gridCols === 4 ? 'text-[10px]' : 'text-[11px] sm:text-xs'
-                          } ${cell.isWin ? 'text-red-700' : 'text-amber-800/65'}`}
-                        >
-                          ¥{cell.amount.toLocaleString()}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Non-blocking Small Win Floating Banner */}
-            {revealed && ticket.tier === 'small' && ticket.totalWin > 0 && (
-              <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 flex justify-center">
-                <div className="px-5 py-2 rounded-2xl bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white font-black text-xl shadow-[0_8px_28px_rgba(220,38,38,0.65)] border-2 border-amber-200 animate-float-up tabular-nums">
-                  ✨ 中奖 +¥{ticket.totalWin.toLocaleString()}！
+                  ))}
                 </div>
               </div>
-            )}
-          </ScratchZone>
-        )}
 
-        {/* Post-reveal result footer pill */}
-        {revealed && (
-          <div
-            className={`mt-2.5 flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg ${
-              isPastelCard ? 'bg-pink-100/80 text-pink-900' : 'bg-black/30 text-amber-100/85'
-            }`}
-          >
-            <span>
-              {ticket.playMode === 'love-coupon'
-                ? '💕 甜蜜彩蛋已解锁，快找老公兑现！'
-                : ticket.totalWin > 0
-                ? ticket.multiplier > 1
-                  ? `中奖 ¥${ticket.baseWin.toLocaleString()} × ${ticket.multiplier}倍`
-                  : '恭喜中奖，固定奖金已自动入账！'
-                : '差一点点，下一张一定出大奖！'}
-            </span>
-            <span
-              className={`font-black tabular-nums ${
-                ticket.totalWin > 0 || ticket.playMode === 'love-coupon'
-                  ? isPastelCard
-                    ? 'text-pink-600 text-sm'
-                    : 'text-amber-300 text-sm'
-                  : 'opacity-50'
+              {theme.hasMultiplierBox && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-black text-[#733617] hidden sm:inline">
+                    倍率
+                  </span>
+                  <ScratchZone
+                    ticketUid={`${ticket.uid}-mult`}
+                    foilStyle="gold"
+                    tool={tool}
+                    hintTitle="倍率"
+                    revealed={multRevealed || revealed}
+                    autoRevealThreshold={55}
+                    onComplete={() => {
+                      setMultRevealed(true);
+                      if (ticket.multiplier > 1) {
+                        audioSynth.playCellSparkle(3);
+                        if (navigator.vibrate) navigator.vibrate(35);
+                      }
+                    }}
+                    className="w-[66px] h-[34px] rounded-lg border-2 border-[#c98a36] bg-[#fff8e6]"
+                  >
+                    <div className="w-full h-full flex items-center justify-center bg-[#fef08a]">
+                      <span
+                        className={`font-black text-sm tabular-nums ${
+                          ticket.multiplier >= 5 ? 'text-[#c22b23]' : 'text-[#6b2d14]'
+                        }`}
+                      >
+                        {ticket.multiplier}X
+                      </span>
+                    </div>
+                  </ScratchZone>
+                </div>
+              )}
+            </div>
+          )}
+
+          {ticket.playMode === 'three-in-row' && (
+            <div
+              className={`flex items-center justify-between rounded-xl px-3 py-1.5 mb-2.5 border-2 text-xs font-black transition-colors ${
+                listeningCells.size > 0
+                  ? 'bg-[#fef08a] border-[#b91c1c] text-[#991b1b] animate-pulse'
+                  : 'bg-[#fff6e0]/95 border-[#d4a56a] text-[#6b2d14]'
               }`}
             >
-              {ticket.playMode === 'love-coupon'
-                ? '🎁 专属券'
-                : ticket.totalWin > 0
-                ? `+¥${ticket.totalWin.toLocaleString()}`
-                : '未中奖'}
-            </span>
-          </div>
-        )}
+              <span>
+                {listeningCells.size > 0
+                  ? '💓 听牌啦！！差最后一格就三连成线！'
+                  : '🍒 横 / 竖 / 斜 任意连成 3 个相同图标即中奖'}
+              </span>
+              <span className="tabular-nums shrink-0 ml-2 text-[#b8332c]">
+                {revealed
+                  ? ticket.totalWin > 0
+                    ? `¥${ticket.totalWin.toLocaleString()}`
+                    : '未成线'
+                  : '固定档位'}
+              </span>
+            </div>
+          )}
 
-        {/* Authentic Physical Lottery Barcode Footer */}
-        <div
-          className={`mt-3 pt-2 border-t flex items-center justify-between text-[10px] font-mono ${
-            isPastelCard
-              ? 'border-pink-200/80 text-pink-400'
-              : 'border-white/10 text-amber-100/45'
-          }`}
-        >
-          <span>|||| ||| || |||| | ||| ||</span>
-          <span>FOR FUN &amp; GOOD LUCK</span>
+          {ticket.playMode === 'target-symbol' && (
+            <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 mb-2.5 bg-[#fff6e0]/95 border-2 border-[#d4a56a] shadow-inner">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black text-[#733617]">🍀 本张指定幸运图标</span>
+                <span className="w-9 h-9 rounded-xl flex items-center justify-center text-2xl bg-[#fef08a] border-2 border-[#c27b26] shadow-sm">
+                  {ticket.targetSymbol}
+                </span>
+              </div>
+              <span className="text-[11px] font-black text-[#b8332c]">
+                刮出即中下方奖金
+              </span>
+            </div>
+          )}
+
+          {/* Main Hand-Cut Matte Paper Scratch Zone */}
+          {ticket.playMode === 'love-coupon' ? (
+            <ScratchZone
+              ticketUid={ticket.uid}
+              foilStyle="holo"
+              tool={tool}
+              hintTitle="💕 刮开老婆专属神秘兑换券"
+              hintSub="刮开 65% 即可现场向老公兑换！"
+              revealed={revealed}
+              autoRevealThreshold={65}
+              onProgress={onProgress}
+              onComplete={onComplete}
+              className="w-full aspect-[4/2.6] rounded-2xl border-[3px] border-[#fff5e2] bg-[#fffaf0] shadow-inner"
+            >
+              <div className="w-full h-full flex flex-col items-center justify-center p-5 text-center bg-[#fff5f7]">
+                <div className="text-[11px] font-black tracking-widest text-[#be3e5f] mb-1">
+                  ✨ 恭喜刮中专属甜蜜兑换券 ✨
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-[#8f2442] leading-snug">
+                  {ticket.couponTitle}
+                </div>
+                <p className="text-xs sm:text-sm text-[#6b2d3e] mt-2 max-w-xs leading-relaxed font-bold">
+                  {ticket.couponDesc}
+                </p>
+                <div className="mt-3 px-3 py-1 rounded-full bg-[#d94d70] text-white text-[11px] font-black shadow-sm">
+                  永久有效 · 截图发给老公立刻兑现 💕
+                </div>
+              </div>
+            </ScratchZone>
+          ) : (
+            <ScratchZone
+              ticketUid={ticket.uid}
+              foilStyle={theme.foilStyle}
+              tool={tool}
+              hintTitle={
+                ticket.playMode === 'three-in-row'
+                  ? '刮开覆盖膜 · 寻找三连图标'
+                  : ticket.playMode === 'target-symbol'
+                  ? `刮开覆盖膜 · 寻找 ${ticket.targetSymbol || '幸运图标'}`
+                  : '刮开覆盖膜 · 看看是否中奖'
+              }
+              hintSub={`固定金额 ¥${theme.price}~¥${theme.topPrize.toLocaleString()} · 刮开 70% 自动兑奖`}
+              revealed={revealed}
+              gridCols={theme.gridCols}
+              gridRows={gridRows}
+              winCellIndices={winIndices}
+              trackAllCells={ticket.playMode === 'three-in-row'}
+              autoRevealThreshold={70}
+              onProgress={onProgress}
+              onCellPeek={handleCellPeek}
+              onWinCellPeek={handleWinCellPeek}
+              onComplete={onComplete}
+              className={`w-full rounded-2xl border-[3px] border-[#fff4db] bg-[#fff8ea] shadow-[inset_0_2px_6px_rgba(91,46,22,0.2)] ${
+                theme.gridCols === 4 ? 'aspect-[4/3.1]' : 'aspect-[4/3]'
+              }`}
+            >
+              <div
+                className="absolute inset-0 grid gap-1.5 sm:gap-2 p-2 sm:p-2.5 paper-grain"
+                style={{
+                  gridTemplateColumns: `repeat(${theme.gridCols}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))`,
+                  backgroundColor: '#fff6e3',
+                }}
+              >
+                {ticket.cells.map((cell) => {
+                  const isThreeWin =
+                    ticket.playMode === 'three-in-row' && revealed && cell.isWin;
+                  const isMatchHighlighted =
+                    (ticket.playMode === 'match-number' || ticket.playMode === 'target-symbol') &&
+                    cell.isWin &&
+                    (revealed || peekedWins.has(cell.index));
+                  const isListeningCell = listeningCells.has(cell.index);
+
+                  return (
+                    <div
+                      key={cell.index}
+                      className={`relative rounded-xl flex flex-col items-center justify-center transition-all duration-200 ${
+                        isThreeWin || isMatchHighlighted
+                          ? 'bg-[#fef08a] border-2 border-[#c83228] animate-win-pulse shadow-sm'
+                          : isListeningCell
+                          ? 'bg-[#ffe4e6] border-2 border-[#dc2626] animate-pulse'
+                          : 'bg-[#fffdf7] border-2 border-dashed border-[#dbb986]'
+                      }`}
+                    >
+                      {(ticket.playMode === 'match-number' || ticket.playMode === 'target-symbol') &&
+                        cell.isWin && (
+                          <span className="absolute top-0.5 right-0.5 px-1.5 py-[1px] rounded-md text-[9px] font-black bg-[#c83228] text-[#fff8e7] leading-none">
+                            {cell.isFuBonus ? '福×2' : '中'}
+                          </span>
+                        )}
+
+                      {ticket.playMode === 'three-in-row' ? (
+                        <>
+                          <div className="text-3xl sm:text-4xl leading-none">{cell.symbol}</div>
+                          {revealed && cell.isWin && (
+                            <div className="mt-1 text-[10px] font-black text-[#c83228]">
+                              三连中奖!
+                            </div>
+                          )}
+                        </>
+                      ) : ticket.playMode === 'target-symbol' ? (
+                        <>
+                          <div className="text-2xl sm:text-3xl leading-none">{cell.symbol}</div>
+                          <div
+                            className={`mt-1 font-extrabold tabular-nums leading-none text-[11px] sm:text-xs ${
+                              cell.isWin ? 'text-[#b82820]' : 'text-[#8c5a38]'
+                            }`}
+                          >
+                            ¥{cell.amount.toLocaleString()}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div
+                            className={`font-black leading-none tabular-nums ${
+                              theme.gridCols === 4 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
+                            } ${cell.isWin ? 'text-[#c83228]' : 'text-[#5b2e16]'}`}
+                          >
+                            {cell.isFuBonus ? '福' : String(cell.num).padStart(2, '0')}
+                          </div>
+                          <div
+                            className={`mt-1 font-extrabold tabular-nums leading-none ${
+                              theme.gridCols === 4 ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+                            } ${cell.isWin ? 'text-[#b82820]' : 'text-[#8c5a38]'}`}
+                          >
+                            ¥{cell.amount.toLocaleString()}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Non-blocking Small Win Floating Stamp */}
+              {revealed && ticket.tier === 'small' && ticket.totalWin > 0 && (
+                <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 flex justify-center">
+                  <div className="px-5 py-2 rounded-2xl bg-[#fff6df] text-[#c83228] font-black text-xl shadow-[0_8px_24px_rgba(91,30,14,0.45)] border-[3px] border-[#c83228] animate-float-up tabular-nums">
+                    ✨ 中奖 +¥{ticket.totalWin.toLocaleString()}！
+                  </div>
+                </div>
+              )}
+            </ScratchZone>
+          )}
+
+          {/* Post-reveal result footer strip */}
+          <div className="mt-2.5 flex items-center justify-between text-xs px-2.5 py-1.5 rounded-xl bg-[#fff6e0]/90 text-[#5b2e16] font-bold">
+            <span className="truncate pr-2">
+              {!revealed
+                ? '🪙 滑动硬币刮开覆盖膜，看看是否中奖！'
+                : ticket.playMode === 'love-coupon'
+                ? '💕 甜蜜彩蛋已解锁，点「再来一张」收进中奖夹！'
+                : ticket.totalWin > 0
+                ? ticket.multiplier > 1
+                  ? `🎉 中奖 ¥${ticket.baseWin.toLocaleString()} × ${ticket.multiplier}倍，将收进中奖夹！`
+                  : '🎉 恭喜中奖，奖金已自动入账！'
+                : '💨 未中奖，点「再来一张」丢进废票堆！'}
+            </span>
+            {revealed && (
+              <span
+                className={`font-black tabular-nums shrink-0 ${
+                  ticket.totalWin > 0 || ticket.playMode === 'love-coupon'
+                    ? 'text-[#c83228] text-sm'
+                    : 'text-[#8c5a38]/70'
+                }`}
+              >
+                {ticket.playMode === 'love-coupon'
+                  ? '🎁 兑换券'
+                  : ticket.totalWin > 0
+                  ? `+¥${ticket.totalWin.toLocaleString()}`
+                  : '未中奖'}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>

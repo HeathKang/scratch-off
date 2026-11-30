@@ -17,3 +17,4 @@ dist/
 .DS_Store
 *.log
 .blueprint/.server.json
+.blueprint/raw-assets/

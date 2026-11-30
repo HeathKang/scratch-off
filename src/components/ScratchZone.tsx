@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { FoilStyle, ScratchTool } from '../types/game';
 import { drawFoilTexture, getFoilParticleColors } from '../engine/foilRenderer';
 import { audioSynth } from '../engine/audioSynth';
@@ -387,34 +388,30 @@ export const ScratchZone: React.FC<ScratchZoneProps> = ({
         className="absolute inset-0 w-full h-full z-20 pointer-events-none"
       />
 
-      {/* Custom desktop coin/tool cursor */}
-      {cursorPos.visible && !revealed && (
-        <div
-          style={{
-            left: cursorPos.x,
-            top: cursorPos.y,
-            width: Math.max(30, tool.radius * 1.75),
-            height: Math.max(30, tool.radius * 1.75),
-          }}
-          className={`fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-200 flex items-center justify-center font-black text-amber-950 shadow-xl transition-transform duration-75 ${
-            cursorPos.pressed ? 'scale-90 -rotate-18' : 'scale-100'
-          }`}
-        >
+      {/* Custom desktop hand-painted tool sprite cursor (portaled to body so parent transforms never offset it!) */}
+      {cursorPos.visible &&
+        !revealed &&
+        createPortal(
           <div
-            className="w-full h-full rounded-full flex items-center justify-center text-xs"
             style={{
-              background:
-                tool.id === 'coin'
-                  ? 'radial-gradient(circle at 32% 30%, #fff7cc, #e8a728 60%, #9c6109 100%)'
-                  : tool.id === 'nail'
-                  ? 'radial-gradient(circle at 35% 30%, #ffe4e6, #fb7185 70%, #be123c 100%)'
-                  : 'linear-gradient(135deg, #e2e8f0, #94a3b8)',
+              left: cursorPos.x,
+              top: cursorPos.y,
+              width: Math.max(36, tool.radius * 2.15),
+              height: Math.max(36, tool.radius * 2.15),
             }}
+            className={`fixed z-[100] pointer-events-none -translate-x-1/2 -translate-y-1/2 flex items-center justify-center drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)] transition-transform duration-75 ${
+              cursorPos.pressed ? 'scale-90 -rotate-12' : 'scale-100 -rotate-3'
+            }`}
           >
-            {tool.cursorLabel}
-          </div>
-        </div>
-      )}
+            <img
+              src={tool.spriteSrc}
+              alt={tool.name}
+              className="w-full h-full object-contain pointer-events-none select-none"
+              draggable={false}
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

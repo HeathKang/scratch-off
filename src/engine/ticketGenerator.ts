@@ -147,6 +147,75 @@ function generateThreeInRowTicket(
 }
 
 /**
+ * Generates a Target-Symbol Hunt ticket (指定图标中奖):
+ * Shows 1 lucky icon at the top; every matching icon scratched in the 3x3 grid wins its fixed prize!
+ */
+function generateTargetSymbolTicket(
+  theme: TicketTheme,
+  targetTier: WinTier
+): GeneratedTicket {
+  const targetSymbol = pick(['🧧', '💎', '👑', '🍀', '🌟', '🐱']);
+  const decoySymbols = ['🍒', '🍋', '🔔', '🎲', '🎈', '🌙', '🍊', '🪙'].filter(
+    (s) => s !== targetSymbol
+  );
+  const validFixed = FIXED_PRIZE_AMOUNTS.filter((a) => a >= theme.price);
+
+  const targetTotalWin = targetTier === 'none' ? 0 : pickFixedPrize(theme.price, targetTier);
+  const winAmounts: number[] = [];
+
+  if (targetTotalWin > 0) {
+    const half = targetTotalWin / 2;
+    if (
+      targetTotalWin >= theme.price * 2 &&
+      validFixed.includes(half as (typeof FIXED_PRIZE_AMOUNTS)[number]) &&
+      Math.random() < 0.6
+    ) {
+      winAmounts.push(half, half);
+    } else {
+      winAmounts.push(targetTotalWin);
+    }
+  }
+
+  const winIndices: number[] = [];
+  while (winIndices.length < winAmounts.length) {
+    const idx = randInt(0, theme.cellCount - 1);
+    if (!winIndices.includes(idx)) winIndices.push(idx);
+  }
+
+  const cells: TicketCell[] = [];
+  let totalWin = 0;
+
+  for (let i = 0; i < theme.cellCount; i++) {
+    const winPos = winIndices.indexOf(i);
+    const isWin = winPos !== -1;
+    const amount = isWin ? winAmounts[winPos] : pick(validFixed);
+    if (isWin) totalWin += amount;
+
+    cells.push({
+      index: i,
+      num: i + 1,
+      symbol: isWin ? targetSymbol : decoySymbols[(i + randInt(0, decoySymbols.length - 1)) % decoySymbols.length],
+      amount,
+      isWin,
+    });
+  }
+
+  return {
+    uid: `${theme.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    serialNo: makeSerial(),
+    themeId: theme.id,
+    playMode: 'target-symbol',
+    winningNumbers: [],
+    targetSymbol,
+    cells,
+    multiplier: 1,
+    baseWin: totalWin,
+    totalWin,
+    tier: resolveTier(totalWin, theme.price),
+  };
+}
+
+/**
  * Generates a Wife Surprise Love Coupon ticket!
  */
 export function generateLoveCouponTicket(
@@ -205,6 +274,10 @@ export function generateTicket(
 
   if (theme.playMode === 'three-in-row') {
     return generateThreeInRowTicket(theme, targetTier);
+  }
+
+  if (theme.playMode === 'target-symbol') {
+    return generateTargetSymbolTicket(theme, targetTier);
   }
 
   // Standard match-number ticket with strict fixed prize tiers >= theme.price

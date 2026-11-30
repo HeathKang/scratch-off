@@ -20,6 +20,7 @@ export interface ScratchTool {
   name: string;
   shortDesc: string;
   icon: string;
+  spriteSrc: string;
   cursorLabel: string;
   radius: number;
   baseFreq: number;
@@ -30,7 +31,7 @@ export type FoilStyle = 'silver' | 'gold' | 'holo' | 'rose';
 
 export type WinTier = 'none' | 'small' | 'big' | 'jackpot';
 
-export type PlayMode = 'match-number' | 'three-in-row' | 'love-coupon';
+export type PlayMode = 'three-in-row' | 'match-number' | 'target-symbol' | 'love-coupon';
 
 export interface TicketTheme {
   id: string;
@@ -70,6 +71,8 @@ export interface GeneratedTicket {
   cells: TicketCell[];
   /** For 3-in-a-row mode: winning line indices (e.g. [3,4,5]) */
   winningLine?: number[];
+  /** For target-symbol mode: the specific lucky icon to hunt */
+  targetSymbol?: string;
   /** For love-coupon mode */
   couponTitle?: string;
   couponDesc?: string;

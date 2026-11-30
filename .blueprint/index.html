@@ -186,9 +186,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 id="project-title" class="text-base sm:text-lg font-bold text-slate-900">刮刮乐手感模拟器 (Scratch-Off Sim)</h1>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">v2 · 迭代方向讨论</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium">v3 · 手绘治愈小店可行性评估</span>
           </div>
-          <p class="text-xs text-slate-500">v1 已上线体验 → 讨论 v2 优先升级「视觉拟物风格」还是「差异化新玩法」</p>
+          <p class="text-xs text-slate-500">基于 ui-prototype.png 的 2.5D 手绘纸雕风街角小店架构拆解与实机验证</p>
         </div>
       </div>
 
@@ -212,64 +212,54 @@
     <section id="tab-idea" class="tab-panel active space-y-5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-xl font-bold text-slate-900">💡 v2 迭代方向决策：画面风格 vs 玩法升级</h2>
-          <p class="text-sm text-slate-500">v1 已经跑通了核心刮擦手感与 Cloudflare 上线。v2 我们对比两个升级维度，并给出推荐的黄金组合。</p>
+          <h2 class="text-xl font-bold text-slate-900">💡 ui-prototype.png 治愈手绘风小店 · 可行性评估</h2>
+          <p class="text-sm text-slate-500">结论：<strong>100% 可行，且质感极佳！</strong> 这种「2.5D 手绘分层桌面 + 真实 Canvas 刮卡物理」是独立治愈小游戏最成熟、性能最高的方案。</p>
         </div>
         <button class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer" data-annotate="💡 愿景与 MVP">
           + 添加批注
         </button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="card border-t-4 border-t-rose-500">
-          <h3 class="text-sm font-bold text-rose-700 mb-2">🎨 方向 A：画面、材质与拟物交互</h3>
-          <p class="text-sm text-slate-700 mb-2">解决“像网页小游戏”而不是“手里拿着一张真彩票”的问题，<strong>每张票的沉浸感都会成倍放大</strong>。</p>
-          <ul class="list-disc pl-4 text-xs text-slate-600 space-y-1">
-            <li>3 套可切换主题风格：<strong>烟火福彩亭</strong> / <strong>奶油甜心镭射</strong> / <strong>黑金高定</strong></li>
-            <li>实体锯齿撕边票根 + 3D 倾角动态金属流光</li>
-            <li>真实桌面仪式感：撕票动画、刮完随手滑走丢进废票堆/收藏夹</li>
-          </ul>
+      <div class="card grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-5 items-center">
+        <div>
+          <img src="ui-prototype.png" alt="手绘治愈风刮刮乐小店原型图" class="w-full rounded-xl border border-slate-200 shadow-md" />
         </div>
-        <div class="card border-t-4 border-t-amber-500">
-          <h3 class="text-sm font-bold text-amber-700 mb-2">🎮 方向 B：差异化新玩法与情绪钩子</h3>
-          <p class="text-sm text-slate-700 mb-2">解决“4款票本质都是比数字，刮15张后容易腻”的问题，<strong>引入真正的听牌悬念与惊喜</strong>。</p>
-          <ul class="list-disc pl-4 text-xs text-slate-600 space-y-1">
-            <li><strong>🍒 三连成线（井字宾果）</strong>：刮出 2 个相同图标时触发「听牌心跳」与红光脉冲</li>
-            <li><strong>📦 来一整本（10连拆封）</strong>：一摞票连续刷刷刮，最后出整本盈亏战报</li>
-            <li><strong>💌 宠妻隐藏兑换券</strong>：随机掉落真实奖励（奶茶/免洗碗/大餐），情绪价值拉满！</li>
+        <div class="space-y-3 text-sm">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+            ✅ 技术可行性：高（纯 Web 60fps 丝滑运行）
+          </div>
+          <h3 class="text-base font-bold text-slate-900">为什么这张设计图非常适合落地？</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 text-xs leading-relaxed">
+            <li><strong>视觉情绪碾压普通网页风：</strong>暖木柜台 + 招财猫 + 燕尾夹中奖架 + 废票堆 + 玻璃硬币罐，一打开就有街角小店的温暖治愈感，女生会非常喜欢！</li>
+            <li><strong>零 3D 引擎负担：</strong>采用<strong>「1 张纯净木桌底图 + 透明手绘道具贴纸 + 中间真实 Canvas 刮卡」</strong>分层方案，无需 Three.js，首屏总资源 &lt; 600KB，Cloudflare 全球秒开。</li>
+            <li><strong>道具全都能“活”起来：</strong>点招财猫摇爪加欧气、刮废的票自动飞进左下废票堆、中大奖自动飞进右上燕尾夹并往玻璃罐里掉金币、托盘 3 个工具点哪拿哪！</li>
           </ul>
-        </div>
-        <div class="card border-t-4 border-t-emerald-600 bg-emerald-50/40">
-          <h3 class="text-sm font-bold text-emerald-800 mb-2">🏆 推荐方案：70% 视觉交互 + 30% 爆款玩法</h3>
-          <p class="text-sm text-slate-700 mb-2"><strong>先定一套你老婆最喜欢的视觉风格（推荐切到「🎨 UI 交互原型」直接对比 3 种画风）</strong>，让每一张票都精致得像真品；</p>
-          <p class="text-xs text-emerald-900 font-medium">再补上「🍒 三连听牌玩法」+「💌 隐藏宠妻兑换券」或「📦 来一整本」，既有第一眼惊艳感，又有长期玩不腻的爽点！</p>
         </div>
       </div>
 
       <div class="card">
-        <h3 class="text-base font-semibold text-slate-900 mb-3">v2 候选功能优先级评估</h3>
+        <h3 class="text-base font-semibold text-slate-900 mb-3">落地拆解与关键工程对策</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200">
-            <div class="font-semibold text-emerald-800 mb-2">🔥 最高性价比（强烈建议 v2 做）</div>
-            <ul class="list-disc pl-5 space-y-1 text-emerald-900">
-              <li>选定主视觉皮肤（福彩亭 / 奶油甜心 / 黑金）+ 实体锯齿票根与 3D 烫金流光</li>
-              <li>新增「🍒 井字三连」新机制 + 2缺1「听牌心跳」悬念动效</li>
-              <li>新增「💌 隐藏宠妻兑换券」彩蛋（可后台/URL参数自定义奖池）</li>
+            <div class="font-semibold text-emerald-800 mb-2">🎨 美术资源怎么出？</div>
+            <ul class="list-disc pl-5 space-y-1 text-emerald-900 text-xs">
+              <li><strong>纯净桌面底图 (1张 WebP)</strong>：保留暖木桌、遮阳棚、虚化小店背景，去掉中间彩票。</li>
+              <li><strong>可交互精灵图 (5~6张透明 PNG)</strong>：招财猫、燕尾夹架、玻璃罐、废票堆、3款手绘刮刮工具。</li>
+              <li><strong>手绘风票面模板</strong>：用 CSS/SVG 邮票锯齿边 + 纸纹噪点 + 动态文字，一套模板即可衍生无限票种！</li>
             </ul>
           </div>
           <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200">
-            <div class="font-semibold text-amber-800 mb-2">⏭️ v2.5 顺手可加</div>
-            <ul class="list-disc pl-5 space-y-1 text-amber-900">
-              <li>「📦 来一整本 ×10」连续快刮与整本盈亏结算单</li>
-              <li>桌面“废票堆 / 大奖陈列墙”滑动收票交互</li>
-              <li>一键生成「中奖战报长图」发朋友圈/微信炫耀</li>
+            <div class="font-semibold text-amber-800 mb-2">📱 手机竖屏怎么适配？</div>
+            <ul class="list-disc pl-5 space-y-1 text-amber-900 text-xs">
+              <li><strong>桌面/平板横屏</strong>：完整展示 16:9 治愈小店全景（可切到「🎨 UI 交互原型」直接试刮）。</li>
+              <li><strong>手机竖屏 (390px)</strong>：自动“拉近镜头”聚焦在暖木桌面 + 居中超大票面 + 底部手绘工具托盘，招财猫/废票堆/中奖夹收敛到顶栏角落图标，保证手指刮卡空间充足不误触！</li>
             </ul>
           </div>
-          <div class="p-3.5 rounded-lg bg-slate-100 border border-slate-200">
-            <div class="font-semibold text-slate-700 mb-2">⏸️ 暂缓（避免过度复杂）</div>
-            <ul class="list-disc pl-5 space-y-1 text-slate-700">
-              <li>复杂的多人联机排行榜与账号系统</li>
-              <li>重型 3D WebGL 渲染（保持移动端秒开与 60fps 流畅）</li>
+          <div class="p-3.5 rounded-lg bg-blue-50 border border-blue-200">
+            <div class="font-semibold text-blue-800 mb-2">⚡ 手感细节注意点</div>
+            <ul class="list-disc pl-5 space-y-1 text-blue-900 text-xs">
+              <li>中间票面保持 <strong>2D 平面（不强行做梯形透视变形）</strong>，只用阴影和微微倾斜营造桌面感，确保 Canvas 刮擦坐标 100% 精准跟手。</li>
+              <li>金属碎屑粒子飞出刮奖区后，允许短暂散落在周围暖木桌面上再淡出，还原设计图里“桌上一堆银屑”的爽感！</li>
             </ul>
           </div>
         </div>
@@ -672,9 +662,9 @@ interface GeneratedTicket {
       projectName: "刮刮乐手感模拟器 (Scratch-Off Sim)",
       storageKey: "kickoff_feedback_" + location.pathname + "_scratch-off-sim",
       prototypes: [
-        { id: "v2-visual", label: "✨ v2 方向A：3种视觉风格与3D流光对比", src: "prototypes/v2-visual.html" },
-        { id: "v2-gameplay", label: "🎮 v2 方向B：三连听牌 / 整本 / 宠妻彩蛋", src: "prototypes/v2-gameplay.html" },
-        { id: "scratch", label: "🪙 v1 基准：核心刮卡台", src: "prototypes/scratch.html" }
+        { id: "v3-cozy", label: "🐱 v3 手绘治愈小店（直接试刮 PoC）", src: "prototypes/v3-cozy-booth.html" },
+        { id: "v2-visual", label: "✨ 3种视觉风格对比", src: "prototypes/v2-visual.html" },
+        { id: "v2-gameplay", label: "🎮 三连听牌 / 整本 / 宠妻彩蛋", src: "prototypes/v2-gameplay.html" }
       ]
     };
 

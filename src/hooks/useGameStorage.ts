@@ -132,6 +132,14 @@ export function useGameStorage() {
     setState((prev) => ({ ...prev, skinId }));
   }, []);
 
+  const resetAll = useCallback(() => {
+    setState((prev) => ({
+      ...DEFAULT_STATE,
+      soundEnabled: prev.soundEnabled,
+      skinId: prev.skinId,
+    }));
+  }, []);
+
   return {
     ...state,
     spend,
@@ -140,5 +148,6 @@ export function useGameStorage() {
     toggleLuckyMode,
     toggleSound,
     setSkinId,
+    resetAll,
   };
 }

@@ -81,3 +81,83 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes gentleSway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+@keyframes catWave {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-7deg) scale(1.06); }
+  55% { transform: rotate(6deg) scale(1.06); }
+  80% { transform: rotate(-3deg) scale(1.02); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes flyToDiscard {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  35% { transform: translate(-120px, -25px) scale(0.84) rotate(-9deg); opacity: 0.95; }
+  100% { transform: translate(-420px, 130px) scale(0.28) rotate(-24deg); opacity: 0; }
+}
+
+@keyframes flyToWinClip {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  35% { transform: translate(130px, -70px) scale(0.82) rotate(8deg); opacity: 0.98; }
+  100% { transform: translate(420px, -170px) scale(0.26) rotate(18deg); opacity: 0; }
+}
+
+.animate-sway {
+  animation: gentleSway 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.animate-cat-wave {
+  animation: catWave 0.55s ease-in-out;
+}
+
+.animate-fly-discard {
+  animation: flyToDiscard 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+.animate-fly-win {
+  animation: flyToWinClip 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+/* Hand-cut torn paper badge style matching ui-prototype.png */
+.paper-pill {
+  background: linear-gradient(180deg, #fff9ec 0%, #f6e7c8 100%);
+  color: #5b2e16;
+  border: 2px solid #e6cfa3;
+  box-shadow: 0 5px 14px rgba(38, 16, 6, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.paper-btn-warm {
+  background: linear-gradient(180deg, #ffefc2 0%, #f3cf7a 100%);
+  color: #5b2b10;
+  border: 2px solid #fff7e0;
+  box-shadow: 0 6px 16px rgba(42, 17, 5, 0.42);
+}
+
+/* Watercolor paper grain overlay for cartoon paper tickets */
+.paper-grain {
+  background-image: radial-gradient(rgba(91, 46, 22, 0.08) 1px, transparent 0),
+    radial-gradient(rgba(255, 250, 235, 0.12) 1px, transparent 0);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+
+/* Stamp perforated cream outer frame */
+.cartoon-ticket-frame {
+  background: #f9ebd2;
+  padding: 8px;
+  border-radius: 14px;
+  box-shadow:
+    0 18px 34px rgba(32, 12, 4, 0.52),
+    0 3px 0 #d8be94,
+    inset 0 0 0 2px #fff9ed;
+}
+
+
